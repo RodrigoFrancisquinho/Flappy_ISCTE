@@ -5,6 +5,7 @@ import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'componentes/bird.dart';
 import 'componentes/coin.dart';
@@ -124,7 +125,26 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     super.render(canvas);
   }
 
+  final scoreNotifier = ValueNotifier<int>(0);
+  final coinsNotifier = ValueNotifier<int>(0);
+  final livesNotifier = ValueNotifier<int>(0);
+  final shieldNotifier = ValueNotifier<double>(0.0);
+
   void _notifyState() {
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        scoreNotifier.value = score;
+        coinsNotifier.value = coins;
+        livesNotifier.value = vidasRestantes;
+        shieldNotifier.value = tempoInvencivel;
+      });
+    } else {
+      scoreNotifier.value = score;
+      coinsNotifier.value = coins;
+      livesNotifier.value = vidasRestantes;
+      shieldNotifier.value = tempoInvencivel;
+    }
     onStateChanged?.call(score, coins, vidasRestantes, tempoInvencivel);
   }
 
