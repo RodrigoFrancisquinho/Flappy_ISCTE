@@ -38,6 +38,9 @@ dependencies:
   flame_audio: ^2.12.2
   supabase_flutter: ^2.18.3
   image_picker: ^1.2.4
+  shared_preferences: ^2.5.4
+  flutter_local_notifications: ^19.2.1
+  timezone: ^0.10.1
 
 dev_dependencies:
   flutter_test:

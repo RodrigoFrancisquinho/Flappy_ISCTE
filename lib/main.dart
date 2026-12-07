@@ -8,11 +8,14 @@ import 'config.dart';
 import 'componentes/bird.dart';
 import 'jogo.dart';
 import 'screens/admin.dart';
+import 'screens/dailys_bottom_sheet.dart';
 import 'screens/definicoes.dart';
 import 'screens/leaderboard.dart';
 import 'screens/login.dart';
 import 'screens/nova_palavra_passe.dart';
 import 'services/auth_service.dart';
+import 'services/daily_mission_manager.dart';
+import 'services/notification_service.dart';
 import 'services/perfil_service.dart';
 import 'services/score_service.dart';
 
@@ -22,6 +25,8 @@ Future<void> main() async {
     url: SupabaseConfig.url,
     anonKey: SupabaseConfig.anonKey,
   );
+  await NotificationService().init();
+  await DailyMissionManager().init();
   runApp(const MyApp());
 }
 
@@ -226,60 +231,124 @@ class _MyHomePageState extends State<MyHomePage> {
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
           child: Column(
             children: [
-              // A. Canto Superior Direito (Badge de Recorde) + Admin discreto
+              // Topo: Dailys Badge (Esquerda) + Recorde / Admin (Direita)
               Padding(
                 padding: const EdgeInsets.only(top: 12.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    if (_isAdmin)
-                      IconButton(
-                        icon: const Icon(
-                          Icons.admin_panel_settings_outlined,
-                          color: Color(0xFF6C757D),
-                        ),
-                        onPressed: _openAdmin,
-                        tooltip: 'Administração',
-                      )
-                    else
-                      const SizedBox.shrink(),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF1F2),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFFFDA4AF),
-                            width: 1.0,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.emoji_events_outlined,
-                              size: 18,
-                              color: Color(0xFF6C757D),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Recorde: $_recorde',
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF1A1D29),
+                child: ListenableBuilder(
+                  listenable: DailyMissionManager(),
+                  builder: (context, _) {
+                    final manager = DailyMissionManager();
+                    final completed = manager.completedCount;
+                    final streak = manager.streakDays;
+                    final mult = manager.streakMultiplier;
+
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        // Dailys Pill (Esquerda)
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: GestureDetector(
+                              onTap: () => DailysBottomSheet.show(context),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF1F2),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: const Color(0xFFFDA4AF),
+                                    width: 1.0,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.task_alt_outlined,
+                                      size: 18,
+                                      color: Color(0xFFE11D48),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Dailys: $completed/3 • $streak Dias (x${mult.toStringAsFixed(1)})',
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFFE11D48),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
+                        const SizedBox(width: 8),
+
+                        // Admin Icon + Badge de Recorde (Direita)
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_isAdmin) ...[
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.admin_panel_settings_outlined,
+                                      color: Color(0xFF6C757D),
+                                    ),
+                                    onPressed: _openAdmin,
+                                    tooltip: 'Administracao',
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF1F2),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: const Color(0xFFFDA4AF),
+                                      width: 1.0,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.emoji_events_outlined,
+                                        size: 18,
+                                        color: Color(0xFF6C757D),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'Recorde: $_recorde',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF1A1D29),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
 

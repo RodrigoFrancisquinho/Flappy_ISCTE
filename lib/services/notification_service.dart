@@ -1,0 +1,207 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
+
+class NotificationService {
+  static final NotificationService _instance = NotificationService._internal();
+  factory NotificationService() => _instance;
+  NotificationService._internal();
+
+  final FlutterLocalNotificationsPlugin _notificationsPlugin =
+      FlutterLocalNotificationsPlugin();
+
+  bool _initialized = false;
+
+  static const int idMorning10 = 1000;
+  static const int idEvening20 = 2000;
+
+  Future<void> init() async {
+    if (_initialized) return;
+
+    try {
+      tz.initializeTimeZones();
+      final localLocation = tz.getLocation('Europe/Lisbon');
+      tz.setLocalLocation(localLocation);
+    } catch (_) {
+      try {
+        tz.setLocalLocation(tz.getLocation('UTC'));
+      } catch (_) {}
+    }
+
+    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const iosSettings = DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    );
+
+    const initSettings = InitializationSettings(
+      android: androidSettings,
+      iOS: iosSettings,
+    );
+
+    try {
+      await _notificationsPlugin.initialize(initSettings);
+      _initialized = true;
+
+      if (!kIsWeb && Platform.isAndroid) {
+        final androidImpl = _notificationsPlugin
+            .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin>();
+        await androidImpl?.requestNotificationsPermission();
+      }
+    } catch (e) {
+      debugPrint('Erro ao inicializar notificacoes: $e');
+    }
+  }
+
+  Future<void> scheduleDailyNotifications({
+    required int streakDays,
+    required int pendingMissionsCount,
+  }) async {
+    if (kIsWeb) return;
+    await init();
+
+    // 10:00 AM Notification
+    await _schedule10AMNotification(streakDays: streakDays);
+
+    // 20:00 PM Notification (only if pending missions > 0)
+    if (pendingMissionsCount > 0) {
+      await _schedule20PMNotification(
+        streakDays: streakDays,
+        pendingMissionsCount: pendingMissionsCount,
+      );
+    } else {
+      await cancel20PMNotification();
+    }
+  }
+
+  Future<void> _schedule10AMNotification({required int streakDays}) async {
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduledDate = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      10,
+      0,
+    );
+
+    if (scheduledDate.isBefore(now)) {
+      scheduledDate = scheduledDate.add(const Duration(days: 1));
+    }
+
+    const androidDetails = AndroidNotificationDetails(
+      'daily_missions_10am',
+      'Desafio Matinal',
+      channelDescription: 'Notificacoes das missoes diarias as 10:00',
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+
+    const iosDetails = DarwinNotificationDetails();
+    const details = NotificationDetails(android: androidDetails, iOS: iosDetails);
+
+    final title = 'Flappy ISCTE: Missoes do Dia Prontas!';
+    final body =
+        'Bronze, Prata e Ouro disponiveis. Mantem a tua Streak de $streakDays dias ativa e garante o teu multiplicador de moedas!';
+
+    try {
+      await _notificationsPlugin.zonedSchedule(
+        idMorning10,
+        title,
+        body,
+        scheduledDate,
+        details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    } catch (_) {
+      try {
+        await _notificationsPlugin.zonedSchedule(
+          idMorning10,
+          title,
+          body,
+          scheduledDate,
+          details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          matchDateTimeComponents: DateTimeComponents.time,
+        );
+      } catch (e) {
+        debugPrint('Erro no fallback de notificacao 10h: $e');
+      }
+    }
+  }
+
+  Future<void> _schedule20PMNotification({
+    required int streakDays,
+    required int pendingMissionsCount,
+  }) async {
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduledDate = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      20,
+      0,
+    );
+
+    if (scheduledDate.isBefore(now)) {
+      scheduledDate = scheduledDate.add(const Duration(days: 1));
+    }
+
+    const androidDetails = AndroidNotificationDetails(
+      'daily_missions_20pm',
+      'Alerta de Streak',
+      channelDescription: 'Notificacoes de urgencia de missoes as 20:00',
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+
+    const iosDetails = DarwinNotificationDetails();
+    const details = NotificationDetails(android: androidDetails, iOS: iosDetails);
+
+    final title = 'Alerta de Streak: So faltam $pendingMissionsCount missoes!';
+    final body =
+        'Ainda tens missoes por concluir hoje. Joga agora para nao perderes a tua Streak de $streakDays dias e o multiplicador as 23:59!';
+
+    try {
+      await _notificationsPlugin.zonedSchedule(
+        idEvening20,
+        title,
+        body,
+        scheduledDate,
+        details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    } catch (_) {
+      try {
+        await _notificationsPlugin.zonedSchedule(
+          idEvening20,
+          title,
+          body,
+          scheduledDate,
+          details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          matchDateTimeComponents: DateTimeComponents.time,
+        );
+      } catch (e) {
+        debugPrint('Erro no fallback de notificacao 20h: $e');
+      }
+    }
+  }
+
+  Future<void> cancel20PMNotification() async {
+    if (kIsWeb) return;
+    try {
+      await _notificationsPlugin.cancel(idEvening20);
+    } catch (e) {
+      debugPrint('Erro ao cancelar notificacao das 20h: $e');
+    }
+  }
+}

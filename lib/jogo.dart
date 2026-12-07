@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'componentes/bird.dart';
 import 'componentes/coin.dart';
 import 'componentes/pipe.dart';
+import 'services/daily_mission_manager.dart';
 
 /// Difficulty settings for one level.
 class LevelConfig {
@@ -253,6 +254,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   void addPoint() {
     score++;
     scoreText.text = '$score';
+    DailyMissionManager().onPipePassed(score);
     _checkLevelUp();
   }
 
@@ -276,6 +278,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     final obtidas = _rng.nextInt(boost) + 1;
     coins += obtidas;
     coinsText.text = '🪙 $coins';
+    DailyMissionManager().onCoinCollected(coins);
     tocarSomMoeda();
   }
 
@@ -328,6 +331,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     spawner.timer.stop();
     // mandar score para os servers e adicionar pontos ao saldo da conta
     messageText.text = 'Game over\n${level.name}\nTap to retry';
+    DailyMissionManager().onGameOver(score, coins, Duration.zero);
     onGameOver?.call(score, coins);
   }
 
@@ -361,6 +365,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
       messageText.text = '';
       spawner.timer.start();
       _spawnPipes();
+      DailyMissionManager().onGameStarted();
     }
     bird.flap();
   }
