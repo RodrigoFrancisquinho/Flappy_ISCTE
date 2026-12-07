@@ -466,10 +466,29 @@ class GamePage extends StatefulWidget {
 class _GamePageState extends State<GamePage> {
   bool _carregandoConfig = true;
   Future<void>? _saveFuture;
+  late final FlappyGame _game;
+
+  int _score = 0;
+  int _coins = 0;
+  int _vidas = 0;
+  double _invencivel = 0;
 
   @override
   void initState() {
     super.initState();
+    _game = FlappyGame(
+      onGameOver: _aoTerminarJogo,
+      onStateChanged: (score, coins, vidas, invencivel) {
+        if (mounted) {
+          setState(() {
+            _score = score;
+            _coins = coins;
+            _vidas = vidas;
+            _invencivel = invencivel;
+          });
+        }
+      },
+    );
     _carregarConfiguracoesJogo();
   }
 
@@ -579,17 +598,95 @@ class _GamePageState extends State<GamePage> {
       child: Scaffold(
         body: Stack(
           children: [
-            GameWidget.controlled(
-              gameFactory: () => FlappyGame(
-                onGameOver: _aoTerminarJogo,
-              ),
-            ),
+            GameWidget(game: _game),
             SafeArea(
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  onPressed: _voltarParaMenu,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 14, left: 16, right: 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 26),
+                          onPressed: _voltarParaMenu,
+                          tooltip: 'Voltar',
+                        ),
+                        if (_vidas > 0 || _invencivel > 0) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.4),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.favorite, color: Colors.redAccent, size: 18),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '$_vidas',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                if (_invencivel > 0) ...[
+                                  const SizedBox(width: 8),
+                                  const Icon(Icons.security, color: Colors.lightBlueAccent, size: 18),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${_invencivel.toStringAsFixed(1)}s',
+                                    style: const TextStyle(
+                                      color: Colors.lightBlueAccent,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.4),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.star, color: Colors.amber, size: 20),
+                          const SizedBox(width: 6),
+                          Text(
+                            '$_score pts',
+                            style: const TextStyle(
+                              color: Colors.amber,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          const Icon(Icons.monetization_on, color: Colors.amber, size: 20),
+                          const SizedBox(width: 6),
+                          Text(
+                            '$_coins',
+                            style: const TextStyle(
+                              color: Colors.amber,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

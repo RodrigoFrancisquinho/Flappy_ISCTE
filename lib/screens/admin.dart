@@ -280,24 +280,31 @@ class _AdminPageState extends State<AdminPage> {
   }
 
   Future<void> _testarNotificacao() async {
-    final ok = await NotificationService().sendTestNotification();
-    if (mounted) {
-      if (ok) {
+    try {
+      await Supabase.instance.client.from('notificacoes_globais').insert({
+        'titulo': 'Flappy ISCTE: Aviso Global de Teste',
+        'mensagem':
+            'Esta é uma notificação global enviada pelo administrador para todos os jogadores.',
+        'criado_por': Supabase.instance.client.auth.currentUser?.id,
+      });
+
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Notificação de teste enviada com sucesso.'),
+            content: Text(
+                'Notificação global enviada com sucesso para todos os jogadores!'),
             backgroundColor: Colors.green,
             duration: Duration(seconds: 3),
           ),
         );
-      } else {
+      }
+    } catch (e) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Não foi possível enviar a notificação. Verifica as permissões do dispositivo.',
-            ),
+          SnackBar(
+            content: Text('Erro ao enviar notificação global: $e'),
             backgroundColor: Colors.red,
-            duration: Duration(seconds: 3),
+            duration: const Duration(seconds: 3),
           ),
         );
       }

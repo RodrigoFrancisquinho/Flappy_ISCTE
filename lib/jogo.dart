@@ -30,9 +30,11 @@ class LevelConfig {
 
 /// The game: owns state, spawns pipes, handles taps.
 class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
-  FlappyGame({this.onGameOver});
+  FlappyGame({this.onGameOver, this.onStateChanged});
 
   final void Function(int score, int coins)? onGameOver;
+  final void Function(int score, int coins, int vidas, double invencivel)?
+      onStateChanged;
 
   /// Configurações remotas/globais do jogo
   static int boostMoedas = 1; // 1 a 4
@@ -89,8 +91,6 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
 
   late final Bird bird;
   late final TextComponent scoreText;
-  late final TextComponent coinsText;
-  late final TextComponent livesText;
   late final TextComponent messageText;
   late final TimerComponent spawner;
 
@@ -124,6 +124,10 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     super.render(canvas);
   }
 
+  void _notifyState() {
+    onStateChanged?.call(score, coins, vidasRestantes, tempoInvencivel);
+  }
+
   @override
   Future<void> onLoad() async {
     try {
@@ -140,34 +144,6 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
       textRenderer: TextPaint(
         style: const TextStyle(
           fontSize: 52,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-      ),
-    );
-
-    coinsText = TextComponent(
-      text: '🪙 0',
-      anchor: Anchor.topRight,
-      position: Vector2(size.x - 20, 20),
-      priority: 10,
-      textRenderer: TextPaint(
-        style: const TextStyle(
-          fontSize: 24,
-          fontWeight: FontWeight.bold,
-          color: Colors.amber,
-        ),
-      ),
-    );
-
-    livesText = TextComponent(
-      text: '',
-      anchor: Anchor.topLeft,
-      position: Vector2(60, 20),
-      priority: 10,
-      textRenderer: TextPaint(
-        style: const TextStyle(
-          fontSize: 20,
           fontWeight: FontWeight.bold,
           color: Colors.white,
         ),
@@ -194,7 +170,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
       onTick: _spawnPipes,
     );
 
-    await addAll([bird, scoreText, coinsText, livesText, messageText, spawner]);
+    await addAll([bird, scoreText, messageText, spawner]);
     _reset();
   }
 
@@ -216,8 +192,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     vidasRestantes = maxVidasExtra;
     tempoInvencivel = 0;
     scoreText.text = '0';
-    coinsText.text = '🪙 0';
-    _atualizarLivesText();
+    _notifyState();
     started = false;
     isGameOver = false;
     _bannerTimeLeft = 0;
@@ -254,6 +229,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   void addPoint() {
     score++;
     scoreText.text = '$score';
+    _notifyState();
     DailyMissionManager().onPipePassed(score);
     _checkLevelUp();
   }
@@ -277,7 +253,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     final boost = boostMoedas.clamp(1, 4);
     final obtidas = _rng.nextInt(boost) + 1;
     coins += obtidas;
-    coinsText.text = '🪙 $coins';
+    _notifyState();
     DailyMissionManager().onCoinCollected(coins);
     tocarSomMoeda();
   }
@@ -291,7 +267,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
       tempoInvencivel = 5.0;
       bird.velocity = 0; // Estabiliza a velocidade ao levar dano
       tocarSomDano();
-      _atualizarLivesText();
+      _notifyState();
     } else {
       endGame();
     }
@@ -314,14 +290,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   }
 
   void _atualizarLivesText() {
-    if (tempoInvencivel > 0) {
-      livesText.text =
-          '❤️ $vidasRestantes (🛡️ ${tempoInvencivel.toStringAsFixed(1)}s)';
-    } else if (maxVidasExtra > 0) {
-      livesText.text = '❤️ $vidasRestantes';
-    } else {
-      livesText.text = '';
-    }
+    _notifyState();
   }
 
   void endGame() {

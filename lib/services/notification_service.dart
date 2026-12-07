@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -205,6 +207,88 @@ class NotificationService {
     }
   }
 
+  void setupRealtimeGlobalNotifications() {
+    if (kIsWeb) return;
+    try {
+      Supabase.instance.client
+          .channel('public:notificacoes_globais')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'notificacoes_globais',
+            callback: (payload) {
+              final newRecord = payload.newRecord;
+              final id = newRecord['id'] as String?;
+              final titulo = newRecord['titulo'] as String? ?? 'Aviso Global';
+              final mensagem = newRecord['mensagem'] as String? ?? '';
+              if (id != null) {
+                _showAndStoreGlobalNotification(id, titulo, mensagem);
+              }
+            },
+          )
+          .subscribe();
+    } catch (e) {
+      debugPrint('Erro no setup realtime de notificacoes globais: $e');
+    }
+  }
+
+  Future<void> checkRecentGlobalNotifications() async {
+    if (kIsWeb) return;
+    await init();
+    try {
+      final fifteenMinsAgo = DateTime.now()
+          .subtract(const Duration(minutes: 15))
+          .toIso8601String();
+      final response = await Supabase.instance.client
+          .from('notificacoes_globais')
+          .select()
+          .gte('created_at', fifteenMinsAgo)
+          .order('created_at', ascending: false)
+          .limit(1);
+
+      if (response is List && response.isNotEmpty) {
+        final record = response.first;
+        final id = record['id'] as String?;
+        final titulo = record['titulo'] as String? ?? 'Aviso Global';
+        final mensagem = record['mensagem'] as String? ?? '';
+        if (id != null) {
+          await _showAndStoreGlobalNotification(id, titulo, mensagem);
+        }
+      }
+    } catch (e) {
+      debugPrint('Erro ao verificar notificacoes globais recentes: $e');
+    }
+  }
+
+  Future<void> _showAndStoreGlobalNotification(
+      String id, String title, String body) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'shown_global_$id';
+    if (prefs.getBool(key) == true) return;
+    await prefs.setBool(key, true);
+
+    const androidDetails = AndroidNotificationDetails(
+      'global_notifications_channel',
+      'Avisos Globais',
+      channelDescription: 'Notificacoes globais da administracao',
+      importance: Importance.max,
+      priority: Priority.high,
+    );
+    const iosDetails = DarwinNotificationDetails();
+    const details = NotificationDetails(android: androidDetails, iOS: iosDetails);
+
+    try {
+      await _notificationsPlugin.show(
+        id.hashCode.abs() % 100000,
+        title,
+        body,
+        details,
+      );
+    } catch (e) {
+      debugPrint('Erro ao mostrar notificacao global: $e');
+    }
+  }
+
   Future<bool> sendTestNotification() async {
     if (kIsWeb) return false;
     await init();
@@ -220,24 +304,17 @@ class NotificationService {
         }
       }
 
-      const androidDetails = AndroidNotificationDetails(
-        'test_notification_channel',
-        'Teste de Notificação',
-        channelDescription: 'Canal para testes manuais de notificação',
-        importance: Importance.max,
-        priority: Priority.high,
-      );
+      // Insere na tabela de notificacoes globais no Supabase para testar Realtime
+      try {
+        await Supabase.instance.client.from('notificacoes_globais').insert({
+          'titulo': 'Flappy ISCTE: Teste Global',
+          'mensagem': 'Notificação global enviada com sucesso pelo painel de administração.',
+          'criado_por': Supabase.instance.client.auth.currentUser?.id,
+        });
+      } catch (e) {
+        debugPrint('Erro ao inserir notificacao global no Supabase: $e');
+      }
 
-      const iosDetails = DarwinNotificationDetails();
-      const details =
-          NotificationDetails(android: androidDetails, iOS: iosDetails);
-
-      await _notificationsPlugin.show(
-        9999,
-        'Flappy ISCTE: Teste de Notificação',
-        'As notificações locais estão a funcionar corretamente.',
-        details,
-      );
       return true;
     } catch (e) {
       debugPrint('Erro ao enviar notificacao de teste: $e');
