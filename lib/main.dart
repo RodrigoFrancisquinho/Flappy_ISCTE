@@ -123,6 +123,7 @@ class _MyHomePageState extends State<MyHomePage> {
         setState(() {
           _isAdmin = perfil['is_admin'] == true;
           _moedas = (perfil['moedas'] as int?) ?? 0;
+          FlappyGame.somAtivo = (perfil['som_ativo'] as bool?) ?? true;
         });
       }
     } catch (_) {}
@@ -233,6 +234,11 @@ class _GamePageState extends State<GamePage> {
   }
 
   Future<void> _carregarConfiguracoesJogo() async {
+    try {
+      final perfil = await PerfilService().obterPerfil();
+      FlappyGame.somAtivo = (perfil['som_ativo'] as bool?) ?? true;
+    } catch (_) {}
+
     try {
       final config = await ScoreService().obterConfiguracaoJogo();
       final boost = (config['boost_moedas'] as num?)?.toInt();

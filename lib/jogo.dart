@@ -36,6 +36,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   /// Configurações remotas/globais do jogo
   static int boostMoedas = 1; // 1 a 4
   static int maxVidasExtra = 0; // 0 = sem vidas extra
+  static bool somAtivo = true; // Define se os efeitos sonoros estão ativos
 
   /// Levels get faster and tighter. The last one is endless.
   static const List<LevelConfig> levels = [
@@ -295,6 +296,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
 
   /// Reproduz o efeito sonoro ao recolher uma moeda
   void tocarSomMoeda() {
+    if (!somAtivo) return;
     try {
       FlameAudio.play('Coin.mp3');
     } catch (_) {}
@@ -302,6 +304,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
 
   /// Reproduz o efeito sonoro ao sofrer dano/perder vida
   void tocarSomDano() {
+    if (!somAtivo) return;
     try {
       FlameAudio.play('Fly.mp3');
     } catch (_) {}

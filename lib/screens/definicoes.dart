@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../jogo.dart';
 import '../services/auth_service.dart';
 import '../services/perfil_service.dart';
 import 'login.dart';
@@ -55,6 +56,7 @@ class _DefinicoesPageState extends State<DefinicoesPage> {
           _usernameController.text = dados['username'] as String? ?? '';
           _imagemPerfilUrl = dados['imagem_perfil'] as String?;
           _somAtivo = dados['som_ativo'] as bool? ?? true;
+          FlappyGame.somAtivo = _somAtivo;
           _carregandoInicial = false;
         });
       }
@@ -192,6 +194,7 @@ class _DefinicoesPageState extends State<DefinicoesPage> {
     final valorAntigo = _somAtivo;
     setState(() {
       _somAtivo = novoValor;
+      FlappyGame.somAtivo = novoValor;
     });
 
     try {
@@ -200,6 +203,7 @@ class _DefinicoesPageState extends State<DefinicoesPage> {
       if (mounted) {
         setState(() {
           _somAtivo = valorAntigo;
+          FlappyGame.somAtivo = valorAntigo;
         });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
