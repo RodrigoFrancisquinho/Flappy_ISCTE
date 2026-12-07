@@ -28,4 +28,24 @@ class ScoreService {
         .single();
     return response;
   }
+
+  Future<int> obterMelhorPontuacao() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return 0;
+
+    try {
+      final response = await _client
+          .from('pontuacoes')
+          .select('score')
+          .eq('user_id', userId)
+          .order('score', ascending: false)
+          .limit(1)
+          .maybeSingle();
+
+      if (response != null && response['score'] != null) {
+        return (response['score'] as num).toInt();
+      }
+    } catch (_) {}
+    return 0;
+  }
 }

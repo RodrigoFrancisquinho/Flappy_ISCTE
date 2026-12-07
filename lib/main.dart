@@ -93,6 +93,7 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   bool _isAdmin = false;
   int _moedas = 0;
+  int _recorde = 0;
 
   @override
   void initState() {
@@ -119,10 +120,13 @@ class _MyHomePageState extends State<MyHomePage> {
         return;
       }
 
+      final recordeSupabase = await ScoreService().obterMelhorPontuacao();
+
       if (mounted) {
         setState(() {
           _isAdmin = perfil['is_admin'] == true;
           _moedas = (perfil['moedas'] as int?) ?? 0;
+          _recorde = recordeSupabase;
           FlappyGame.somAtivo = (perfil['som_ativo'] as bool?) ?? true;
         });
       }
@@ -142,6 +146,15 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
+  void _openCarteira() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Carteira: $_moedas moedas'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   Future<void> _openDefinicoes() async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const DefinicoesPage()),
@@ -155,60 +168,201 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(widget.title),
-        actions: [
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
-            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
+  Widget _buildNavCard({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
             decoration: BoxDecoration(
-              color: Colors.amber.shade100,
-              borderRadius: BorderRadius.circular(16.0),
-              border: Border.all(color: Colors.amber.shade700, width: 1.5),
+              color: const Color(0xFFFFFFFF),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE5E7EB), width: 1.0),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0A000000),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
+              ],
             ),
-            child: Row(
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('🪙', style: TextStyle(fontSize: 16)),
-                const SizedBox(width: 4),
-                Text(
-                  '$_moedas',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.amber.shade900,
-                    fontSize: 15,
+                Icon(icon, size: 34, color: const Color(0xFF6C757D)),
+                const SizedBox(height: 10),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF1A1D29),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          if (_isAdmin)
-            IconButton(
-              icon: const Icon(Icons.admin_panel_settings),
-              tooltip: 'Administração',
-              onPressed: _openAdmin,
-            ),
-          IconButton(
-            icon: const Icon(Icons.leaderboard),
-            tooltip: 'Classificação',
-            onPressed: _openLeaderboard,
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings),
-            tooltip: 'Definições',
-            onPressed: _openDefinicoes,
-          ),
-        ],
+        ),
       ),
-      body: Center(
-        child: FilledButton.icon(
-          onPressed: _openGame,
-          icon: const Icon(Icons.play_arrow),
-          label: const Text('Play'),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FA),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          child: Column(
+            children: [
+              // A. Canto Superior Direito (Badge de Recorde) + Admin discreto
+              Padding(
+                padding: const EdgeInsets.only(top: 12.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    if (_isAdmin)
+                      IconButton(
+                        icon: const Icon(
+                          Icons.admin_panel_settings_outlined,
+                          color: Color(0xFF6C757D),
+                        ),
+                        onPressed: _openAdmin,
+                        tooltip: 'Administração',
+                      )
+                    else
+                      const SizedBox.shrink(),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF1F2),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFFFDA4AF),
+                            width: 1.0,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.emoji_events_outlined,
+                              size: 18,
+                              color: Color(0xFF6C757D),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Recorde: $_recorde',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF1A1D29),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const Spacer(),
+
+              // B. Bloco Central (Título + Botão Principal)
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Flappy ISCTE',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.5,
+                      color: Color(0xFF1A1D29),
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  FilledButton(
+                    onPressed: _openGame,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(195, 54),
+                      backgroundColor: const Color(0xFFE11D48),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.play_arrow_rounded,
+                          size: 26,
+                          color: Colors.white,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'JOGAR',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.0,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
+              const Spacer(),
+
+              // C. Faixa Inferior (3 Cartões de Navegação)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 24.0),
+                child: Row(
+                  children: [
+                    _buildNavCard(
+                      icon: Icons.leaderboard_outlined,
+                      label: 'Classificação',
+                      onTap: _openLeaderboard,
+                    ),
+                    const SizedBox(width: 10),
+                    _buildNavCard(
+                      icon: Icons.account_balance_wallet_outlined,
+                      label: 'Carteira',
+                      onTap: _openCarteira,
+                    ),
+                    const SizedBox(width: 10),
+                    _buildNavCard(
+                      icon: Icons.settings_outlined,
+                      label: 'Definições',
+                      onTap: _openDefinicoes,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
