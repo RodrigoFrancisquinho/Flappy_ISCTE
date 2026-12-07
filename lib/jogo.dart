@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
+import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/material.dart';
 
 import 'componentes/bird.dart';
@@ -123,6 +124,10 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
 
   @override
   Future<void> onLoad() async {
+    try {
+      await FlameAudio.audioCache.loadAll(['Coin.mp3', 'Fly.mp3']);
+    } catch (_) {}
+
     bird = Bird();
 
     scoreText = TextComponent(
@@ -288,13 +293,18 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     }
   }
 
-  /// Métodos de gancho seguros para efeitos de áudio futuros
+  /// Reproduz o efeito sonoro ao recolher uma moeda
   void tocarSomMoeda() {
-    // Pronto para ligar efeito de som de moeda
+    try {
+      FlameAudio.play('Coin.mp3');
+    } catch (_) {}
   }
 
+  /// Reproduz o efeito sonoro ao sofrer dano/perder vida
   void tocarSomDano() {
-    // Pronto para ligar efeito de som de dano
+    try {
+      FlameAudio.play('Fly.mp3');
+    } catch (_) {}
   }
 
   void _atualizarLivesText() {
