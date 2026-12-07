@@ -23,7 +23,7 @@ class ScoreService {
   Future<Map<String, dynamic>> obterConfiguracaoJogo() async {
     final response = await _client
         .from('configuracoes_jogo')
-        .select('velocidade_jogo, espaco_obstaculos, gravidade')
+        .select('boost_moedas, vidas_extra, gravidade')
         .eq('id', 1)
         .single();
     return response;

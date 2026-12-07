@@ -9,30 +9,117 @@ import 'componentes/bird.dart';
 import 'componentes/coin.dart';
 import 'componentes/pipe.dart';
 
+/// Difficulty settings for one level.
+class LevelConfig {
+  const LevelConfig({
+    required this.name,
+    required this.minScore,
+    required this.pipeSpeed,
+    required this.gapHeight,
+    required this.background,
+  });
+
+  final String name;
+  final int minScore; // score needed to enter this level
+  final double pipeSpeed; // px / second
+  final double gapHeight; // px between top and bottom pipe
+  final Color background;
+}
+
 /// The game: owns state, spawns pipes, handles taps.
 class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   FlappyGame({this.onGameOver});
 
   final void Function(int score, int coins)? onGameOver;
 
+  /// Configurações remotas/globais do jogo
+  static int boostMoedas = 1; // 1 a 4
+  static int maxVidasExtra = 0; // 0 = sem vidas extra
+
+  /// Levels get faster and tighter. The last one is endless.
+  static const List<LevelConfig> levels = [
+    LevelConfig(
+      name: 'Level 1',
+      minScore: 0,
+      pipeSpeed: 160,
+      gapHeight: 300,
+      background: Color(0xFF70C5CE), // day
+    ),
+    LevelConfig(
+      name: 'Level 2',
+      minScore: 15,
+      pipeSpeed: 190,
+      gapHeight: 270,
+      background: Color(0xFFF4A261), // sunset
+    ),
+    LevelConfig(
+      name: 'Level 3',
+      minScore: 45,
+      pipeSpeed: 220,
+      gapHeight: 240,
+      background: Color(0xFF3D348B), // dusk
+    ),
+    LevelConfig(
+      name: 'Level 4',
+      minScore: 75,
+      pipeSpeed: 250,
+      gapHeight: 220,
+      background: Color(0xFF14213D), // night
+    ),
+    LevelConfig(
+      name: 'Level 5',
+      minScore: 120,
+      pipeSpeed: 280,
+      gapHeight: 200,
+      background: Color(0xFF6B0F1A), // hell mode
+    ),
+  ];
+
+  // Kept static because the Pipe component reads FlappyGame.pipeSpeed.
   static double pipeSpeed = 160;
   static const double pipeWidth = 70;
   static double gapHeight = 300;
 
+  /// Horizontal distance between pipe pairs stays constant (in px), so the
+  /// spawn period shrinks as the pipes get faster.
+  static const double pipeSpacing = 272;
+
   late final Bird bird;
   late final TextComponent scoreText;
   late final TextComponent coinsText;
+  late final TextComponent livesText;
   late final TextComponent messageText;
   late final TimerComponent spawner;
 
   final _rng = Random();
   int score = 0;
   int coins = 0;
+  int levelIndex = 0;
+  int vidasRestantes = 0;
+  double tempoInvencivel = 0;
+
+  bool get isInvencivel => tempoInvencivel > 0;
   bool started = false;
   bool isGameOver = false;
+  double _bannerTimeLeft = 0;
+
+  // Current sky color, eased towards the level's color every frame.
+  Color _bgColor = levels.first.background;
+  final Paint _bgPaint = Paint();
+
+  LevelConfig get level => levels[levelIndex];
+
+  // backgroundColor() is only re-read when the GameWidget rebuilds (e.g. on
+  // game over), so the sky is painted manually in render() instead.
+  @override
+  Color backgroundColor() => const Color(0x00000000);
 
   @override
-  Color backgroundColor() => const Color(0xFF70C5CE);
+  void render(Canvas canvas) {
+    _bgPaint.color = _bgColor;
+    canvas.drawRect(size.toRect(), _bgPaint);
+    super.render(canvas);
+  }
 
   @override
   Future<void> onLoad() async {
@@ -66,6 +153,20 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
       ),
     );
 
+    livesText = TextComponent(
+      text: '',
+      anchor: Anchor.topLeft,
+      position: Vector2(60, 20),
+      priority: 10,
+      textRenderer: TextPaint(
+        style: const TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+        ),
+      ),
+    );
+
     messageText = TextComponent(
       anchor: Anchor.center,
       position: Vector2(size.x / 2, size.y * 0.35),
@@ -80,14 +181,23 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     );
 
     spawner = TimerComponent(
-      period: 1.7,
+      period: pipeSpacing / levels.first.pipeSpeed,
       repeat: true,
       autoStart: false,
       onTick: _spawnPipes,
     );
 
-    await addAll([bird, scoreText, coinsText, messageText, spawner]);
+    await addAll([bird, scoreText, coinsText, livesText, messageText, spawner]);
     _reset();
+  }
+
+  /// Applies a level's speed / gap / spawn rate.
+  void _applyLevel(int index) {
+    levelIndex = index;
+    pipeSpeed = level.pipeSpeed;
+    gapHeight = level.gapHeight;
+    // Timer.limit is mutable; the new period applies from the next cycle.
+    spawner.timer.limit = pipeSpacing / pipeSpeed;
   }
 
   void _reset() {
@@ -96,17 +206,23 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     bird.reset(Vector2(size.x * 0.25, size.y / 2));
     score = 0;
     coins = 0;
+    vidasRestantes = maxVidasExtra;
+    tempoInvencivel = 0;
     scoreText.text = '0';
     coinsText.text = '🪙 0';
+    _atualizarLivesText();
     started = false;
     isGameOver = false;
+    _bannerTimeLeft = 0;
     spawner.timer.stop();
+    _applyLevel(0);
+    _bgColor = level.background;
     messageText.text = 'Tap to start';
   }
 
   void _spawnPipes() {
     const margin = 80.0;
-    final maxTop = size.y - margin * 2 - gapHeight;
+    final maxTop = max(0.0, size.y - margin * 2 - gapHeight);
     final topHeight = margin + _rng.nextDouble() * maxTop;
     final bottomY = topHeight + gapHeight;
     final gapCenterY = topHeight + (gapHeight / 2);
@@ -131,20 +247,94 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   void addPoint() {
     score++;
     scoreText.text = '$score';
+    _checkLevelUp();
   }
 
+  void _checkLevelUp() {
+    // Find the highest level whose threshold has been reached.
+    var target = levelIndex;
+    while (target + 1 < levels.length &&
+        score >= levels[target + 1].minScore) {
+      target++;
+    }
+    if (target != levelIndex) {
+      _applyLevel(target);
+      messageText.text = level.name;
+      _bannerTimeLeft = 1.5;
+    }
+  }
+
+  /// Recolhe uma moeda aplicando o boost_moedas (sorteio entre 1 e N)
   void collectCoin() {
-    coins++;
+    final boost = boostMoedas.clamp(1, 4);
+    final obtidas = _rng.nextInt(boost) + 1;
+    coins += obtidas;
     coinsText.text = '🪙 $coins';
+    tocarSomMoeda();
+  }
+
+  /// Processa o dano ao embater contra obstáculos ou limites
+  void receberDano() {
+    if (isGameOver || isInvencivel) return;
+
+    if (vidasRestantes > 0) {
+      vidasRestantes--;
+      tempoInvencivel = 5.0;
+      bird.velocity = 0; // Estabiliza a velocidade ao levar dano
+      tocarSomDano();
+      _atualizarLivesText();
+    } else {
+      endGame();
+    }
+  }
+
+  /// Métodos de gancho seguros para efeitos de áudio futuros
+  void tocarSomMoeda() {
+    // Pronto para ligar efeito de som de moeda
+  }
+
+  void tocarSomDano() {
+    // Pronto para ligar efeito de som de dano
+  }
+
+  void _atualizarLivesText() {
+    if (tempoInvencivel > 0) {
+      livesText.text =
+          '❤️ $vidasRestantes (🛡️ ${tempoInvencivel.toStringAsFixed(1)}s)';
+    } else if (maxVidasExtra > 0) {
+      livesText.text = '❤️ $vidasRestantes';
+    } else {
+      livesText.text = '';
+    }
   }
 
   void endGame() {
     if (isGameOver) return;
     isGameOver = true;
+    _bannerTimeLeft = 0;
     spawner.timer.stop();
     // mandar score para os servers e adicionar pontos ao saldo da conta
-    messageText.text = 'Game over\nTap to retry';
+    messageText.text = 'Game over\n${level.name}\nTap to retry';
     onGameOver?.call(score, coins);
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    // Smooth sky transition between levels.
+    _bgColor = Color.lerp(_bgColor, level.background, min(1.0, dt * 3))!;
+    if (_bannerTimeLeft > 0) {
+      _bannerTimeLeft -= dt;
+      if (_bannerTimeLeft <= 0 && !isGameOver) {
+        messageText.text = '';
+      }
+    }
+
+    if (tempoInvencivel > 0) {
+      tempoInvencivel -= dt;
+      if (tempoInvencivel < 0) tempoInvencivel = 0;
+      _atualizarLivesText();
+    }
   }
 
   @override

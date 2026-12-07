@@ -235,15 +235,32 @@ class _GamePageState extends State<GamePage> {
   Future<void> _carregarConfiguracoesJogo() async {
     try {
       final config = await ScoreService().obterConfiguracaoJogo();
-      final vel = (config['velocidade_jogo'] as num?)?.toDouble();
-      final esp = (config['espaco_obstaculos'] as num?)?.toDouble();
+      final boost = (config['boost_moedas'] as num?)?.toInt();
+      final vidas = (config['vidas_extra'] as num?)?.toInt();
       final grav = (config['gravidade'] as num?)?.toDouble();
 
-      if (vel != null && vel > 0) FlappyGame.pipeSpeed = vel;
-      if (esp != null && esp > 0) FlappyGame.gapHeight = esp;
-      if (grav != null && grav > 0) Bird.gravity = grav;
+      if (boost != null && boost >= 1 && boost <= 4) {
+        FlappyGame.boostMoedas = boost;
+      } else {
+        FlappyGame.boostMoedas = 1;
+      }
+
+      if (vidas != null && vidas >= 0) {
+        FlappyGame.maxVidasExtra = vidas;
+      } else {
+        FlappyGame.maxVidasExtra = 0;
+      }
+
+      if (grav != null && grav > 0) {
+        Bird.gravity = grav;
+      } else {
+        Bird.gravity = 1200.0;
+      }
     } catch (_) {
-      // Usa os valores padrão em caso de falha na leitura
+      // Usa os valores padrão em caso de falha na leitura ou rede indisponível
+      FlappyGame.boostMoedas = 1;
+      FlappyGame.maxVidasExtra = 0;
+      Bird.gravity = 1200.0;
     } finally {
       if (mounted) {
         setState(() {

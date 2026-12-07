@@ -26,8 +26,8 @@ class _AdminPageState extends State<AdminPage> {
   bool _carregandoJogo = true;
   String? _mensagemErroJogo;
   bool _guardandoJogo = false;
-  final _velocidadeController = TextEditingController();
-  final _espacoController = TextEditingController();
+  int _boostMoedas = 1;
+  final _vidasController = TextEditingController();
   final _gravidadeController = TextEditingController();
 
   @override
@@ -40,8 +40,7 @@ class _AdminPageState extends State<AdminPage> {
 
   @override
   void dispose() {
-    _velocidadeController.dispose();
-    _espacoController.dispose();
+    _vidasController.dispose();
     _gravidadeController.dispose();
     super.dispose();
   }
@@ -212,10 +211,9 @@ class _AdminPageState extends State<AdminPage> {
       final config = await _adminService.obterConfiguracao();
       if (mounted) {
         setState(() {
-          _velocidadeController.text =
-              (config['velocidade_jogo'] ?? 160).toString();
-          _espacoController.text =
-              (config['espaco_obstaculos'] ?? 300).toString();
+          _boostMoedas =
+              (config['boost_moedas'] as num?)?.toInt().clamp(1, 4) ?? 1;
+          _vidasController.text = (config['vidas_extra'] ?? 0).toString();
           _gravidadeController.text = (config['gravidade'] ?? 1200).toString();
           _carregandoJogo = false;
         });
@@ -232,14 +230,15 @@ class _AdminPageState extends State<AdminPage> {
   }
 
   Future<void> _guardarConfiguracaoJogo() async {
-    final vel = double.tryParse(_velocidadeController.text);
-    final esp = double.tryParse(_espacoController.text);
+    final vidas = int.tryParse(_vidasController.text);
     final grav = double.tryParse(_gravidadeController.text);
 
-    if (vel == null || vel <= 0 || esp == null || esp <= 0 || grav == null || grav <= 0) {
+    if (vidas == null || vidas < 0 || grav == null || grav <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Todos os valores devem ser números maiores que 0.'),
+          content: Text(
+            'Inserir valores válidos (Vidas >= 0 e Gravidade > 0).',
+          ),
         ),
       );
       return;
@@ -251,8 +250,8 @@ class _AdminPageState extends State<AdminPage> {
 
     try {
       await _adminService.atualizarConfiguracao(
-        velocidadeJogo: vel,
-        espacoObstaculos: esp,
+        boostMoedas: _boostMoedas,
+        vidasExtra: vidas,
         gravidade: grav,
       );
       if (mounted) {
@@ -472,23 +471,47 @@ class _AdminPageState extends State<AdminPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            controller: _velocidadeController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          DropdownButtonFormField<int>(
+            value: _boostMoedas,
             decoration: const InputDecoration(
-              labelText: 'Velocidade do Jogo',
+              labelText: 'Boost de Moedas (1 a 4)',
               border: OutlineInputBorder(),
-              helperText: 'Exemplo: 160.0',
+              helperText:
+                  'Multiplicador/Sorte: cada moeda apanhada vale um valor aleatório entre 1 e N moedas.',
             ),
+            items: const [
+              DropdownMenuItem(
+                value: 1,
+                child: Text('Nível 1 (sempre 1 moeda)'),
+              ),
+              DropdownMenuItem(
+                value: 2,
+                child: Text('Nível 2 (sorteio entre 1 e 2 moedas)'),
+              ),
+              DropdownMenuItem(
+                value: 3,
+                child: Text('Nível 3 (sorteio entre 1 e 3 moedas)'),
+              ),
+              DropdownMenuItem(
+                value: 4,
+                child: Text('Nível 4 (sorteio entre 1 e 4 moedas)'),
+              ),
+            ],
+            onChanged: (val) {
+              if (val != null) {
+                setState(() => _boostMoedas = val);
+              }
+            },
           ),
           const SizedBox(height: 16),
           TextField(
-            controller: _espacoController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            controller: _vidasController,
+            keyboardType: TextInputType.number,
             decoration: const InputDecoration(
-              labelText: 'Espaço entre Obstáculos',
+              labelText: 'Vidas Extra',
               border: OutlineInputBorder(),
-              helperText: 'Exemplo: 300.0',
+              helperText:
+                  'Número de vidas extra antes do Game Over (0 = sem vidas extra, 1 = 1 vida extra com 5s de invencibilidade ao sofrer dano).',
             ),
           ),
           const SizedBox(height: 16),
@@ -498,7 +521,7 @@ class _AdminPageState extends State<AdminPage> {
             decoration: const InputDecoration(
               labelText: 'Gravidade',
               border: OutlineInputBorder(),
-              helperText: 'Exemplo: 1200.0',
+              helperText: 'Força da gravidade no pássaro (Exemplo: 1200.0).',
             ),
           ),
           const SizedBox(height: 24),

@@ -42,12 +42,18 @@ class Bird extends PositionComponent
     angle = (velocity / 800).clamp(-0.5, 1.0);
 
     if (position.y < 0 || position.y > game.size.y) {
-      game.endGame();
+      game.receberDano();
     }
   }
 
   @override
   void render(Canvas canvas) {
+    if (game.isInvencivel) {
+      // Efeito pisca-pisca visual durante a invencibilidade temporária
+      final piscar = (game.tempoInvencivel * 12).floor() % 2 == 0;
+      if (piscar) return;
+    }
+
     final c = (size / 2).toOffset();
     canvas.drawCircle(c, size.x / 2, _body);
     canvas.drawCircle(c + const Offset(7, -6), 4, _eye);
@@ -60,8 +66,7 @@ class Bird extends PositionComponent
   @override
   void onCollisionStart(Set<Vector2> points, PositionComponent other) {
     super.onCollisionStart(points, other);
-    if (other is Pipe) game.endGame();
+    if (other is Pipe) game.receberDano();
     if (other is Coin) other.collect();
   }
 }
-

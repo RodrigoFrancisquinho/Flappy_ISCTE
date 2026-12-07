@@ -40,20 +40,20 @@ class AdminService {
   Future<Map<String, dynamic>> obterConfiguracao() async {
     final response = await _client
         .from('configuracoes_jogo')
-        .select('velocidade_jogo, espaco_obstaculos, gravidade')
+        .select('boost_moedas, vidas_extra, gravidade')
         .eq('id', 1)
         .single();
     return response;
   }
 
   Future<void> atualizarConfiguracao({
-    required num velocidadeJogo,
-    required num espacoObstaculos,
+    required num boostMoedas,
+    required num vidasExtra,
     required num gravidade,
   }) async {
     await _client.from('configuracoes_jogo').update({
-      'velocidade_jogo': velocidadeJogo,
-      'espaco_obstaculos': espacoObstaculos,
+      'boost_moedas': boostMoedas,
+      'vidas_extra': vidasExtra,
       'gravidade': gravidade,
     }).eq('id', 1);
   }

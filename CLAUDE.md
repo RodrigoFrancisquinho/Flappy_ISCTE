@@ -68,7 +68,9 @@ flutter pub outdated           # Check for updates
 
 ## Key Implementation Details
 
-### Game Constants (jogo.dart)
+### Game Configuration & Mechanics (jogo.dart & Supabase)
+- `boostMoedas` (1-4) - Random multiplier range when collecting a coin
+- `maxVidasExtra` (>=0) - Extra lives before game over (gives 5s temporary invincibility per life lost)
 - `pipeSpeed = 160` - Horizontal pipe velocity
 - `pipeWidth = 70` - Pipe width
 - `gapHeight = 300` - Vertical gap between pipes
