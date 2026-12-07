@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/admin_service.dart';
+import '../services/notification_service.dart';
 
 class AdminPage extends StatefulWidget {
   const AdminPage({super.key});
@@ -278,6 +279,31 @@ class _AdminPageState extends State<AdminPage> {
     }
   }
 
+  Future<void> _testarNotificacao() async {
+    final ok = await NotificationService().sendTestNotification();
+    if (mounted) {
+      if (ok) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Notificação de teste enviada com sucesso.'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 3),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Não foi possível enviar a notificação. Verifica as permissões do dispositivo.',
+            ),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 3),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -532,6 +558,70 @@ class _AdminPageState extends State<AdminPage> {
                   icon: const Icon(Icons.save),
                   label: const Text('Guardar Alterações'),
                 ),
+          const SizedBox(height: 32),
+          const Divider(),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(16.0),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFFFF),
+              borderRadius: BorderRadius.circular(14.0),
+              border: Border.all(color: const Color(0xFFE5E7EB), width: 1.0),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0A000000),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Notificações Locais',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1A1D29),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Envia uma notificação local instantânea de teste para verificar as permissões e o funcionamento no dispositivo.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF6C757D),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _testarNotificacao,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFE11D48),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    icon: const Icon(Icons.notifications_active_outlined, color: Colors.white),
+                    label: const Text(
+                      'Testar Notificação',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

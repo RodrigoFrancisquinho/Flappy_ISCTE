@@ -13,6 +13,7 @@ import 'screens/definicoes.dart';
 import 'screens/leaderboard.dart';
 import 'screens/login.dart';
 import 'screens/nova_palavra_passe.dart';
+import 'screens/wallet_bottom_sheet.dart';
 import 'services/auth_service.dart';
 import 'services/daily_mission_manager.dart';
 import 'services/notification_service.dart';
@@ -104,6 +105,17 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
     super.initState();
     _carregarPerfil();
+    DailyMissionManager().addListener(_onMissionsChanged);
+  }
+
+  @override
+  void dispose() {
+    DailyMissionManager().removeListener(_onMissionsChanged);
+    super.dispose();
+  }
+
+  void _onMissionsChanged() {
+    _carregarPerfil();
   }
 
   Future<void> _carregarPerfil() async {
@@ -152,11 +164,16 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   void _openCarteira() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Carteira: $_moedas moedas'),
-        duration: const Duration(seconds: 2),
-      ),
+    WalletBottomSheet.show(
+      context,
+      initialMoedas: _moedas,
+      onMoedasUpdated: (novoSaldo) {
+        if (mounted) {
+          setState(() {
+            _moedas = novoSaldo;
+          });
+        }
+      },
     );
   }
 

@@ -204,4 +204,44 @@ class NotificationService {
       debugPrint('Erro ao cancelar notificacao das 20h: $e');
     }
   }
+
+  Future<bool> sendTestNotification() async {
+    if (kIsWeb) return false;
+    await init();
+
+    try {
+      if (!kIsWeb && Platform.isAndroid) {
+        final androidImpl = _notificationsPlugin
+            .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin>();
+        final granted = await androidImpl?.requestNotificationsPermission();
+        if (granted == false) {
+          return false;
+        }
+      }
+
+      const androidDetails = AndroidNotificationDetails(
+        'test_notification_channel',
+        'Teste de Notificação',
+        channelDescription: 'Canal para testes manuais de notificação',
+        importance: Importance.max,
+        priority: Priority.high,
+      );
+
+      const iosDetails = DarwinNotificationDetails();
+      const details =
+          NotificationDetails(android: androidDetails, iOS: iosDetails);
+
+      await _notificationsPlugin.show(
+        9999,
+        'Flappy ISCTE: Teste de Notificação',
+        'As notificações locais estão a funcionar corretamente.',
+        details,
+      );
+      return true;
+    } catch (e) {
+      debugPrint('Erro ao enviar notificacao de teste: $e');
+      return false;
+    }
+  }
 }

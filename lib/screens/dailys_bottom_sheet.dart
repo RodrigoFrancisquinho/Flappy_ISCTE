@@ -73,15 +73,28 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
   }
 
   Future<void> _handleClaim(DailyMission mission) async {
-    final awarded = await _manager.claimReward(mission);
-    if (awarded > 0 && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Recompensa resgatada: +$awarded moedas!'),
-          backgroundColor: Colors.green,
-          duration: const Duration(seconds: 2),
-        ),
-      );
+    try {
+      final awarded = await _manager.claimReward(mission);
+      if (awarded > 0 && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Recompensa resgatada: +$awarded moedas!'),
+            backgroundColor: Colors.green,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+                'Não foi possível resgatar a recompensa. Tenta novamente.'),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 3),
+          ),
+        );
+      }
     }
   }
 
@@ -119,7 +132,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
-                      'Missoes Diarias',
+                      'Missões Diárias',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -170,7 +183,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                       border: Border.all(color: Colors.amber.shade300),
                     ),
                     child: Text(
-                      'Streak reiniciada por missoes incompletas no dia anterior.',
+                      'Streak reiniciada por missões incompletas no dia anterior.',
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.amber.shade900,
@@ -199,7 +212,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                       ),
                     ),
                     Text(
-                      '${_manager.completedCount}/3 Concluidas',
+                      '${_manager.completedCount}/3 Concluídas',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -236,7 +249,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Sequencia de Dias: ${_manager.streakDays} Dias',
+                'Sequência de Dias: ${_manager.streakDays} Dias',
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
