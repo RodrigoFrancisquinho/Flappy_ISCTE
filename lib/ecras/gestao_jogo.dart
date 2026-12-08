@@ -1,30 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../services/admin_service.dart';
-import '../services/notification_service.dart';
+import '../servicos/servico_admin.dart';
+import '../servicos/servico_notificacoes.dart';
 
-class AdminPage extends StatefulWidget {
-  const AdminPage({super.key});
+class GestaoJogo extends StatefulWidget {
+  const GestaoJogo({super.key});
 
   @override
-  State<AdminPage> createState() => _AdminPageState();
+  State<GestaoJogo> createState() => _GestaoJogoState();
 }
 
-class _AdminPageState extends State<AdminPage> {
-  final _adminService = AdminService();
+class _GestaoJogoState extends State<GestaoJogo> {
+  final _servicoAdmin = ServicoAdmin();
 
-  // Separador Utilizadores
-  bool _carregandoUtilizadores = true;
-  String? _mensagemErroUtilizadores;
-  List<Map<String, dynamic>> _utilizadores = [];
-
-  // Separador Pontuações
+  // Pontuações
   bool _carregandoPontuacoes = true;
   String? _mensagemErroPontuacoes;
   List<Map<String, dynamic>> _pontuacoes = [];
 
-  // Separador Jogo
+  // Parâmetros do Jogo
   bool _carregandoJogo = true;
   String? _mensagemErroJogo;
   bool _guardandoJogo = false;
@@ -32,10 +26,14 @@ class _AdminPageState extends State<AdminPage> {
   final _vidasController = TextEditingController();
   final _gravidadeController = TextEditingController();
 
+  static const _bgColor = Color(0xFFF8F9FA);
+  static const _textColor = Color(0xFF1A1D29);
+  static const _subtextColor = Color(0xFF6C757D);
+  static const _pinkAccent = Color(0xFFE11D48);
+
   @override
   void initState() {
     super.initState();
-    _carregarUtilizadores();
     _carregarPontuacoes();
     _carregarConfiguracaoJogo();
   }
@@ -47,87 +45,6 @@ class _AdminPageState extends State<AdminPage> {
     super.dispose();
   }
 
-  // --- LÓGICA DE UTILIZADORES ---
-  Future<void> _carregarUtilizadores() async {
-    setState(() {
-      _carregandoUtilizadores = true;
-      _mensagemErroUtilizadores = null;
-    });
-
-    try {
-      final dados = await _adminService.listarUtilizadores();
-      if (mounted) {
-        setState(() {
-          _utilizadores = dados;
-          _carregandoUtilizadores = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _mensagemErroUtilizadores =
-              'Não foi possível carregar os utilizadores.';
-          _carregandoUtilizadores = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _confirmarBloqueio(
-      String userId, String username, bool estadoAtual) async {
-    final novoEstado = !estadoAtual;
-    final acaoTexto = novoEstado ? 'bloquear' : 'desbloquear';
-
-    final confirmado = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('${novoEstado ? 'Bloquear' : 'Desbloquear'} Utilizador'),
-        content: Text(
-          'Tem a certeza que deseja $acaoTexto o utilizador "$username"?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: novoEstado ? Colors.red : Colors.green,
-              foregroundColor: Colors.white,
-            ),
-            child: Text(novoEstado ? 'Bloquear' : 'Desbloquear'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmado != true) return;
-
-    try {
-      await _adminService.definirBloqueio(userId, novoEstado);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Utilizador $username ${novoEstado ? 'bloqueado' : 'desbloqueado'} com sucesso.',
-            ),
-          ),
-        );
-        _carregarUtilizadores();
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Não foi possível alterar o estado do utilizador.'),
-          ),
-        );
-      }
-    }
-  }
-
-  // --- LÓGICA DE PONTUAÇÕES ---
   Future<void> _carregarPontuacoes() async {
     setState(() {
       _carregandoPontuacoes = true;
@@ -135,7 +52,7 @@ class _AdminPageState extends State<AdminPage> {
     });
 
     try {
-      final dados = await _adminService.listarPontuacoes();
+      final dados = await _servicoAdmin.listarPontuacoes();
       if (mounted) {
         setState(() {
           _pontuacoes = dados;
@@ -181,7 +98,7 @@ class _AdminPageState extends State<AdminPage> {
     if (confirmado != true) return;
 
     try {
-      await _adminService.eliminarPontuacao(id);
+      await _servicoAdmin.eliminarPontuacao(id);
       if (mounted) {
         setState(() {
           _pontuacoes.removeWhere((p) => p['id'] == id);
@@ -202,7 +119,6 @@ class _AdminPageState extends State<AdminPage> {
     }
   }
 
-  // --- LÓGICA DE JOGO ---
   Future<void> _carregarConfiguracaoJogo() async {
     setState(() {
       _carregandoJogo = true;
@@ -210,7 +126,7 @@ class _AdminPageState extends State<AdminPage> {
     });
 
     try {
-      final config = await _adminService.obterConfiguracao();
+      final config = await _servicoAdmin.obterConfiguracao();
       if (mounted) {
         setState(() {
           _boostMoedas =
@@ -251,7 +167,7 @@ class _AdminPageState extends State<AdminPage> {
     });
 
     try {
-      await _adminService.atualizarConfiguracao(
+      await _servicoAdmin.atualizarConfiguracao(
         boostMoedas: _boostMoedas,
         vidasExtra: vidas,
         gravidade: grav,
@@ -282,7 +198,7 @@ class _AdminPageState extends State<AdminPage> {
 
   Future<void> _testarNotificacao() async {
     try {
-      await NotificationService().sendTestNotification();
+      await ServicoNotificacoes().sendTestNotification();
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -310,102 +226,37 @@ class _AdminPageState extends State<AdminPage> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: Scaffold(
+        backgroundColor: _bgColor,
         appBar: AppBar(
-          title: const Text('Painel de Administração'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(icon: Icon(Icons.people), text: 'Utilizadores'),
-              Tab(icon: Icon(Icons.emoji_events), text: 'Pontuações'),
-              Tab(icon: Icon(Icons.tune), text: 'Jogo'),
+          backgroundColor: Colors.white,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          title: const Text(
+            'Administração do Jogo',
+            style: TextStyle(
+              color: _textColor,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          iconTheme: const IconThemeData(color: _textColor),
+          bottom: TabBar(
+            labelColor: _pinkAccent,
+            unselectedLabelColor: _subtextColor,
+            indicatorColor: _pinkAccent,
+            tabs: const [
+              Tab(icon: Icon(Icons.emoji_events_outlined), text: 'Pontuações'),
+              Tab(icon: Icon(Icons.tune_outlined), text: 'Física & Notificações'),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            _buildUtilizadoresTab(),
             _buildPontuacoesTab(),
             _buildJogoTab(),
           ],
         ),
-      ),
-    );
-  }
-
-  // --- WIDGETS DOS SEPARADORES ---
-  Widget _buildUtilizadoresTab() {
-    if (_carregandoUtilizadores) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (_mensagemErroUtilizadores != null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(_mensagemErroUtilizadores!),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: _carregarUtilizadores,
-              child: const Text('Tentar de novo'),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (_utilizadores.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: _carregarUtilizadores,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(height: 100),
-            Center(child: Text('Nenhum utilizador encontrado.')),
-          ],
-        ),
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _carregarUtilizadores,
-      child: ListView.builder(
-        itemCount: _utilizadores.length,
-        itemBuilder: (context, index) {
-          final u = _utilizadores[index];
-          final String userId = u['id'] as String;
-          final String username = u['username'] as String? ?? 'Sem nome';
-          final bool bloqueado = u['bloqueado'] == true;
-          final bool isAdmin = u['is_admin'] == true;
-
-          return ListTile(
-            leading: Icon(
-              isAdmin ? Icons.admin_panel_settings : Icons.person,
-              color: isAdmin ? Colors.purple : Colors.grey,
-            ),
-            title: Text(username),
-            subtitle: Text(
-              isAdmin
-                  ? 'Administrador'
-                  : (bloqueado ? 'Bloqueado' : 'Ativo'),
-              style: TextStyle(
-                color: bloqueado ? Colors.red : Colors.green,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            trailing: isAdmin
-                ? const Chip(label: Text('Admin'))
-                : Switch(
-                    value: !bloqueado,
-                    activeColor: Colors.green,
-                    inactiveThumbColor: Colors.red,
-                    onChanged: (novoEstadoAtivo) {
-                      _confirmarBloqueio(userId, username, bloqueado);
-                    },
-                  ),
-          );
-        },
       ),
     );
   }
@@ -447,6 +298,7 @@ class _AdminPageState extends State<AdminPage> {
     return RefreshIndicator(
       onRefresh: _carregarPontuacoes,
       child: ListView.builder(
+        padding: const EdgeInsets.symmetric(vertical: 12),
         itemCount: _pontuacoes.length,
         itemBuilder: (context, index) {
           final p = _pontuacoes[index];
@@ -458,15 +310,36 @@ class _AdminPageState extends State<AdminPage> {
               ? criadoEmRaw.substring(0, 10)
               : criadoEmRaw;
 
-          return ListTile(
-            leading: CircleAvatar(
-              child: Text('${index + 1}'),
+          return Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE5E7EB)),
             ),
-            title: Text('$username - $score pts'),
-            subtitle: Text('Data: $dataFormatada'),
-            trailing: IconButton(
-              icon: const Icon(Icons.delete, color: Colors.red),
-              onPressed: () => _confirmarEliminarPontuacao(id, username, score),
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: _pinkAccent.withValues(alpha: 0.1),
+                child: Text(
+                  '${index + 1}',
+                  style: const TextStyle(
+                      color: _pinkAccent, fontWeight: FontWeight.bold),
+                ),
+              ),
+              title: Text(
+                '$username - $score pts',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: _textColor,
+                ),
+              ),
+              subtitle: Text('Data: $dataFormatada',
+                  style: const TextStyle(color: _subtextColor)),
+              trailing: IconButton(
+                icon: const Icon(Icons.delete_outline, color: Colors.red),
+                onPressed: () =>
+                    _confirmarEliminarPontuacao(id, username, score),
+              ),
             ),
           );
         },
@@ -501,7 +374,7 @@ class _AdminPageState extends State<AdminPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DropdownButtonFormField<int>(
-            value: _boostMoedas,
+            initialValue: _boostMoedas,
             decoration: const InputDecoration(
               labelText: 'Boost de Moedas (1 a 4)',
               border: OutlineInputBorder(),
@@ -558,8 +431,13 @@ class _AdminPageState extends State<AdminPage> {
               ? const Center(child: CircularProgressIndicator())
               : ElevatedButton.icon(
                   onPressed: _guardarConfiguracaoJogo,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _textColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
                   icon: const Icon(Icons.save),
-                  label: const Text('Guardar Alterações'),
+                  label: const Text('Guardar Alterações Físicas'),
                 ),
           const SizedBox(height: 32),
           const Divider(),
@@ -582,19 +460,19 @@ class _AdminPageState extends State<AdminPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Notificações Locais',
+                  'Notificações Globais em Tempo Real',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1A1D29),
+                    color: _textColor,
                   ),
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Envia uma notificação local instantânea de teste para verificar as permissões e o funcionamento no dispositivo.',
+                  'Envia um aviso global de teste para todos os utilizadores ativos e sincroniza instantaneamente.',
                   style: TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF6C757D),
+                    color: _subtextColor,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -603,7 +481,7 @@ class _AdminPageState extends State<AdminPage> {
                   child: ElevatedButton.icon(
                     onPressed: _testarNotificacao,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE11D48),
+                      backgroundColor: _pinkAccent,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -611,9 +489,10 @@ class _AdminPageState extends State<AdminPage> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    icon: const Icon(Icons.notifications_active_outlined, color: Colors.white),
+                    icon: const Icon(Icons.notifications_active_outlined,
+                        color: Colors.white),
                     label: const Text(
-                      'Testar Notificação',
+                      'Testar Notificação Global',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,

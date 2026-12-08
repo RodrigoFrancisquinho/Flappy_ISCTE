@@ -5,21 +5,21 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../jogo.dart';
-import '../services/auth_service.dart';
-import '../services/perfil_service.dart';
-import 'login.dart';
+import '../servicos/servico_autenticacao.dart';
+import '../servicos/servico_perfil.dart';
+import 'iniciar_sessao.dart';
 import 'sobre.dart';
 
-class DefinicoesPage extends StatefulWidget {
-  const DefinicoesPage({super.key});
+class Definicoes extends StatefulWidget {
+  const Definicoes({super.key});
 
   @override
-  State<DefinicoesPage> createState() => _DefinicoesPageState();
+  State<Definicoes> createState() => _DefinicoesState();
 }
 
-class _DefinicoesPageState extends State<DefinicoesPage> {
-  final _perfilService = PerfilService();
-  final _authService = AuthService();
+class _DefinicoesState extends State<Definicoes> {
+  final _servicoPerfil = ServicoPerfil();
+  final _servicoAutenticacao = ServicoAutenticacao();
   final _usernameController = TextEditingController();
   final _picker = ImagePicker();
 
@@ -51,7 +51,7 @@ class _DefinicoesPageState extends State<DefinicoesPage> {
     });
 
     try {
-      final dados = await _perfilService.obterPerfil();
+      final dados = await _servicoPerfil.obterPerfil();
       if (mounted) {
         setState(() {
           _usernameController.text = dados['username'] as String? ?? '';
@@ -114,7 +114,7 @@ class _DefinicoesPageState extends State<DefinicoesPage> {
         _carregandoImagem = true;
       });
 
-      final novaUrl = await _perfilService.atualizarImagem(
+      final novaUrl = await _servicoPerfil.atualizarImagem(
         File(ficheiroSelecionado.path),
       );
 
@@ -157,7 +157,7 @@ class _DefinicoesPageState extends State<DefinicoesPage> {
     });
 
     try {
-      await _perfilService.atualizarUsername(novoUsername);
+      await _servicoPerfil.atualizarUsername(novoUsername);
       if (mounted) {
         setState(() {
           _carregandoUsername = false;
@@ -199,7 +199,7 @@ class _DefinicoesPageState extends State<DefinicoesPage> {
     });
 
     try {
-      await _perfilService.atualizarSom(novoValor);
+      await _servicoPerfil.atualizarSom(novoValor);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -216,10 +216,10 @@ class _DefinicoesPageState extends State<DefinicoesPage> {
   }
 
   Future<void> _logout() async {
-    await _authService.logout();
+    await _servicoAutenticacao.logout();
     if (mounted) {
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        MaterialPageRoute(builder: (_) => const IniciarSessao()),
         (route) => false,
       );
     }
@@ -359,7 +359,7 @@ class _DefinicoesPageState extends State<DefinicoesPage> {
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SobrePage()),
+                MaterialPageRoute(builder: (_) => const Sobre()),
               );
             },
           ),

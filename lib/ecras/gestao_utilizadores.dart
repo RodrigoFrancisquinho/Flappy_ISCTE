@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../services/admin_service.dart';
+import '../servicos/servico_admin.dart';
 
-class AdminUsersPage extends StatefulWidget {
-  const AdminUsersPage({super.key});
+class GestaoUtilizadores extends StatefulWidget {
+  const GestaoUtilizadores({super.key});
 
   @override
-  State<AdminUsersPage> createState() => _AdminUsersPageState();
+  State<GestaoUtilizadores> createState() => _GestaoUtilizadoresState();
 }
 
-class _AdminUsersPageState extends State<AdminUsersPage> {
-  final _adminService = AdminService();
+class _GestaoUtilizadoresState extends State<GestaoUtilizadores> {
+  final _servicoAdmin = ServicoAdmin();
 
   bool _carregandoUtilizadores = true;
   String? _mensagemErroUtilizadores;
@@ -49,7 +49,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     });
 
     try {
-      final dados = await _adminService.listarUtilizadores();
+      final dados = await _servicoAdmin.listarUtilizadores();
       if (mounted) {
         setState(() {
           _utilizadores = dados;
@@ -99,7 +99,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     if (confirmado != true) return;
 
     try {
-      await _adminService.definirBloqueio(userId, novoEstado);
+      await _servicoAdmin.definirBloqueio(userId, novoEstado);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -214,7 +214,6 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
         children: [
-          // 1. Pesquisa e Filtros (com contagens integradas)
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -264,8 +263,6 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
             ),
           ),
           const SizedBox(height: 16),
-
-          // 2. Cartão Único Contentor da Lista de Utilizadores
           Container(
             decoration: BoxDecoration(
               color: Colors.white,

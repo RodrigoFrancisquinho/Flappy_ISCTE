@@ -1,6 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class AdminService {
+class ServicoAdmin {
   final SupabaseClient _client = Supabase.instance.client;
 
   Future<List<Map<String, dynamic>>> listarUtilizadores() async {

@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config.dart';
-import '../services/score_service.dart';
+import '../configuracoes.dart';
+import '../servicos/servico_pontuacoes.dart';
 
-class LeaderboardPage extends StatefulWidget {
-  const LeaderboardPage({super.key});
+class Classificacoes extends StatefulWidget {
+  const Classificacoes({super.key});
 
   @override
-  State<LeaderboardPage> createState() => _LeaderboardPageState();
+  State<Classificacoes> createState() => _ClassificacoesState();
 }
 
-class _LeaderboardPageState extends State<LeaderboardPage> {
-  final _scoreService = ScoreService();
+class _ClassificacoesState extends State<Classificacoes> {
+  final _servicoPontuacoes = ServicoPontuacoes();
   final String? _currentUserId = Supabase.instance.client.auth.currentUser?.id;
 
   bool _carregando = true;
@@ -39,7 +39,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     });
 
     try {
-      final dados = await _scoreService.obterClassificacao().timeout(
+      final dados = await _servicoPontuacoes.obterClassificacao().timeout(
         const Duration(seconds: 4),
       );
       if (mounted) {
@@ -175,11 +175,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 20.0),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          // Pódio Top 3
           if (top3.isNotEmpty) _buildPodium(top3),
           const SizedBox(height: 20.0),
-
-          // Lista de restantes jogadores
           if (rest.isNotEmpty) ...[
             const Padding(
               padding: EdgeInsets.only(left: 4.0, bottom: 12.0),
@@ -194,7 +191,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               ),
             ),
             ...rest.asMap().entries.map((entry) {
-              final index = entry.key + 4; // Posição real (#4, #5, ...)
+              final index = entry.key + 4;
               final item = entry.value;
               return _buildListItem(item, index);
             }),
@@ -448,7 +445,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     final sessionToken =
         Supabase.instance.client.auth.currentSession?.accessToken;
     final headers = <String, String>{
-      'apikey': SupabaseConfig.anonKey,
+      'apikey': ConfiguracoesSupabase.anonKey,
       if (sessionToken != null) 'Authorization': 'Bearer $sessionToken',
     };
 

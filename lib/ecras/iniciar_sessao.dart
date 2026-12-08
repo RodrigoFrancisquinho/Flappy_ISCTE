@@ -2,23 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../main.dart';
-import '../services/auth_service.dart';
+import '../servicos/servico_autenticacao.dart';
 import 'registo.dart';
 
-class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.mensagemInicial});
+class IniciarSessao extends StatefulWidget {
+  const IniciarSessao({super.key, this.mensagemInicial});
 
   final String? mensagemInicial;
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  State<IniciarSessao> createState() => _IniciarSessaoState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _IniciarSessaoState extends State<IniciarSessao> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _authService = AuthService();
+  final _servicoAutenticacao = ServicoAutenticacao();
 
   bool _carregando = false;
   String? _mensagemErro;
@@ -50,7 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      await _authService.login(
+      await _servicoAutenticacao.login(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
@@ -147,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           final navigator = Navigator.of(dialogContext);
 
                           try {
-                            await _authService.recuperarPalavraPasse(emailInput);
+                            await _servicoAutenticacao.recuperarPalavraPasse(emailInput);
                             if (!mounted) return;
                             navigator.pop();
                             scaffoldMessenger.showSnackBar(
@@ -254,7 +254,7 @@ class _LoginScreenState extends State<LoginScreen> {
               TextButton(
                 onPressed: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const RegistoScreen()),
+                    MaterialPageRoute(builder: (_) => const Registo()),
                   );
                 },
                 child: const Text('Ainda não tens conta? Regista-te aqui.'),

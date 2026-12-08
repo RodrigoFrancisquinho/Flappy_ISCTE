@@ -2,22 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../main.dart';
-import '../services/auth_service.dart';
+import '../servicos/servico_autenticacao.dart';
 
-class RegistoScreen extends StatefulWidget {
-  const RegistoScreen({super.key});
+class Registo extends StatefulWidget {
+  const Registo({super.key});
 
   @override
-  State<RegistoScreen> createState() => _RegistoScreenState();
+  State<Registo> createState() => _RegistoState();
 }
 
-class _RegistoScreenState extends State<RegistoScreen> {
+class _RegistoState extends State<Registo> {
   final _formKey = GlobalKey<FormState>();
   final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmarPasswordController = TextEditingController();
-  final _authService = AuthService();
+  final _servicoAutenticacao = ServicoAutenticacao();
 
   bool _carregando = false;
   String? _mensagemErro;
@@ -45,7 +45,7 @@ class _RegistoScreenState extends State<RegistoScreen> {
     });
 
     try {
-      await _authService.registar(
+      await _servicoAutenticacao.registar(
         email: _emailController.text.trim(),
         password: _passwordController.text,
         username: _usernameController.text.trim(),

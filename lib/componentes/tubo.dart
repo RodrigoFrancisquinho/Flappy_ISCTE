@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../jogo.dart';
 
-class Pipe extends PositionComponent with HasGameReference<FlappyGame> {
-  Pipe({
+class Tubo extends PositionComponent with HasGameReference<FlappyGame> {
+  Tubo({
     required Vector2 position,
     required Vector2 size,
     this.isScorer = false,
@@ -32,7 +32,7 @@ class Pipe extends PositionComponent with HasGameReference<FlappyGame> {
 
     position.x -= FlappyGame.pipeSpeed * dt;
 
-    if (isScorer && !_scored && position.x + size.x < game.bird.position.x) {
+    if (isScorer && !_scored && position.x + size.x < game.passaro.position.x) {
       _scored = true;
       game.addPoint();
     }

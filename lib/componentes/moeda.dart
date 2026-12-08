@@ -2,11 +2,11 @@ import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 
 import '../jogo.dart';
-import 'bird.dart';
+import 'passaro.dart';
 
-class Coin extends SpriteComponent
+class Moeda extends SpriteComponent
     with CollisionCallbacks, HasGameReference<FlappyGame> {
-  Coin({
+  Moeda({
     required Vector2 position,
     Vector2? size,
   }) : super(
@@ -47,7 +47,7 @@ class Coin extends SpriteComponent
       Set<Vector2> intersectionPoints, PositionComponent other) {
     super.onCollisionStart(intersectionPoints, other);
     if (game.isPausedNotifier.value || game.isGameOver) return;
-    if (other is Bird) {
+    if (other is Passaro) {
       collect();
     }
   }

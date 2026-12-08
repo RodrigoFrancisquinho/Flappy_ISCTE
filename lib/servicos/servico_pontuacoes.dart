@@ -1,6 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class ScoreService {
+class ServicoPontuacoes {
   final SupabaseClient _client = Supabase.instance.client;
 
   Future<void> guardarPontuacao(int score) async {

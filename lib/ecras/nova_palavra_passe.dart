@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'login.dart';
+import 'iniciar_sessao.dart';
 
-class NovaPalavraPasseScreen extends StatefulWidget {
-  const NovaPalavraPasseScreen({super.key});
+class NovaPalavraPasse extends StatefulWidget {
+  const NovaPalavraPasse({super.key});
 
   @override
-  State<NovaPalavraPasseScreen> createState() => _NovaPalavraPasseScreenState();
+  State<NovaPalavraPasse> createState() => _NovaPalavraPasseState();
 }
 
-class _NovaPalavraPasseScreenState extends State<NovaPalavraPasseScreen> {
+class _NovaPalavraPasseState extends State<NovaPalavraPasse> {
   final _formKey = GlobalKey<FormState>();
   final _novaPasswordController = TextEditingController();
   final _confirmarPasswordController = TextEditingController();
@@ -61,7 +61,7 @@ class _NovaPalavraPasseScreenState extends State<NovaPalavraPasseScreen> {
         );
 
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          MaterialPageRoute(builder: (_) => const IniciarSessao()),
           (route) => false,
         );
       }

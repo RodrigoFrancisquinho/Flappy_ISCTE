@@ -3,12 +3,12 @@ import 'package:flame/components.dart';
 import 'package:flutter/material.dart';
 
 import '../jogo.dart';
-import 'coin.dart';
-import 'pipe.dart';
+import 'moeda.dart';
+import 'tubo.dart';
 
-class Bird extends SpriteComponent
+class Passaro extends SpriteComponent
     with CollisionCallbacks, HasGameReference<FlappyGame> {
-  Bird() : super(size: Vector2.all(36), anchor: Anchor.center);
+  Passaro() : super(size: Vector2.all(36), anchor: Anchor.center);
 
   static double gravity = 1200;
   static const double flapImpulse = -420;
@@ -29,7 +29,7 @@ class Bird extends SpriteComponent
 
   void flap() {
     velocity = flapImpulse;
-    angle = -0.5; // Inclinado para cima ao dar o impulso de voo
+    angle = -0.5;
   }
 
   @override
@@ -49,7 +49,6 @@ class Bird extends SpriteComponent
   @override
   void render(Canvas canvas) {
     if (game.isInvencivel) {
-      // Efeito pisca-pisca visual durante a invencibilidade temporária
       final piscar = (game.tempoInvencivel * 12).floor() % 2 == 0;
       if (piscar) return;
     }
@@ -62,7 +61,7 @@ class Bird extends SpriteComponent
       Set<Vector2> intersectionPoints, PositionComponent other) {
     super.onCollisionStart(intersectionPoints, other);
     if (game.isPausedNotifier.value || game.isGameOver) return;
-    if (other is Pipe) game.receberDano();
-    if (other is Coin) other.collect();
+    if (other is Tubo) game.receberDano();
+    if (other is Moeda) other.collect();
   }
 }

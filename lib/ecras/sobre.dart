@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-class SobrePage extends StatelessWidget {
-  const SobrePage({super.key});
+class Sobre extends StatelessWidget {
+  const Sobre({super.key});
 
   static const _bgColor = Color(0xFFF8F9FA);
   static const _textColor = Color(0xFF1A1D29);
@@ -33,7 +33,6 @@ class SobrePage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Bloco Título do Projeto
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -84,8 +83,6 @@ class SobrePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-
-            // Enquadramento Académico
             _buildSectionCard(
               title: 'Unidade Curricular',
               content: const Column(
@@ -111,8 +108,6 @@ class SobrePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-
-            // Equipa de Desenvolvimento
             _buildSectionCard(
               title: 'Equipa de Desenvolvimento',
               content: const Column(
@@ -139,8 +134,6 @@ class SobrePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-
-            // Créditos e Licenças de Recursos
             _buildSectionCard(
               title: 'Créditos de Recursos & Licenças',
               content: const Column(

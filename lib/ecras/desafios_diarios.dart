@@ -2,26 +2,26 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../services/daily_mission_manager.dart';
+import '../servicos/gestor_missoes_diarias.dart';
 
-class DailysBottomSheet extends StatefulWidget {
-  const DailysBottomSheet({super.key});
+class DesafiosDiarios extends StatefulWidget {
+  const DesafiosDiarios({super.key});
 
   static void show(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const DailysBottomSheet(),
+      builder: (_) => const DesafiosDiarios(),
     );
   }
 
   @override
-  State<DailysBottomSheet> createState() => _DailysBottomSheetState();
+  State<DesafiosDiarios> createState() => _DesafiosDiariosState();
 }
 
-class _DailysBottomSheetState extends State<DailysBottomSheet> {
-  final _manager = DailyMissionManager();
+class _DesafiosDiariosState extends State<DesafiosDiarios> {
+  final _gestor = GestorMissoesDiarias();
   Timer? _countdownTimer;
   String _timeRemaining = '00:00:00';
 
@@ -74,7 +74,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
 
   Future<void> _handleClaim(DailyMission mission) async {
     try {
-      final awarded = await _manager.claimReward(mission);
+      final awarded = await _gestor.claimReward(mission);
       if (awarded > 0 && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -101,7 +101,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _manager,
+      listenable: _gestor,
       builder: (context, _) {
         return Container(
           decoration: const BoxDecoration(
@@ -114,7 +114,6 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Barra de arrasto superior
                 Center(
                   child: Container(
                     width: 40,
@@ -126,8 +125,6 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                   ),
                 ),
                 const SizedBox(height: 16),
-
-                // Cabeçalho: Título e Contagem Decrescente
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -172,9 +169,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                   ],
                 ),
                 const SizedBox(height: 16),
-
-                // Aviso de reset de streak se aplicável
-                if (_manager.wasStreakReset) ...[
+                if (_gestor.wasStreakReset) ...[
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -193,12 +188,8 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                   ),
                   const SizedBox(height: 16),
                 ],
-
-                // Tracker de Streak (7 dias)
                 _buildStreakTracker(),
                 const SizedBox(height: 20),
-
-                // Subtítulo
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -212,7 +203,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                       ),
                     ),
                     Text(
-                      '${_manager.completedCount}/3 Concluídas',
+                      '${_gestor.completedCount}/3 Concluídas',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -222,9 +213,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                   ],
                 ),
                 const SizedBox(height: 12),
-
-                // Cartões de Missão
-                ..._manager.missions.map((mission) => _buildMissionCard(mission)),
+                ..._gestor.missions.map((mission) => _buildMissionCard(mission)),
                 const SizedBox(height: 12),
               ],
             ),
@@ -249,7 +238,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Sequência de Dias: ${_manager.streakDays} Dias',
+                'Sequência de Dias: ${_gestor.streakDays} Dias',
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
@@ -263,7 +252,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  'Multiplicador x${_manager.streakMultiplier.toStringAsFixed(1)}',
+                  'Multiplicador x${_gestor.streakMultiplier.toStringAsFixed(1)}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 11,
@@ -278,7 +267,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: List.generate(7, (index) {
               final dayNumber = index + 1;
-              final isActive = dayNumber <= _manager.streakDays;
+              final isActive = dayNumber <= _gestor.streakDays;
               String multText = 'x1.0';
               if (dayNumber >= 6) {
                 multText = 'x2.0';
@@ -354,7 +343,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
     }
 
     final multipliedValue =
-        (mission.baseCoins * _manager.streakMultiplier).round();
+        (mission.baseCoins * _gestor.streakMultiplier).round();
     final progressRatio =
         (mission.currentProgress / mission.targetValue).clamp(0.0, 1.0);
 
@@ -398,7 +387,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                 ),
               ),
               Text(
-                '+${mission.baseCoins} moedas (x${_manager.streakMultiplier.toStringAsFixed(1)} = $multipliedValue)',
+                '+${mission.baseCoins} moedas (x${_gestor.streakMultiplier.toStringAsFixed(1)} = $multipliedValue)',
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
