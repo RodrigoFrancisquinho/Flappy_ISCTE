@@ -97,11 +97,13 @@ class NotificationService {
     }
 
     const androidDetails = AndroidNotificationDetails(
-      'daily_missions_10am',
+      'flappy_iscte_high_v2',
       'Desafio Matinal',
       channelDescription: 'Notificacoes das missoes diarias as 10:00',
-      importance: Importance.high,
+      importance: Importance.max,
       priority: Priority.high,
+      enableVibration: true,
+      playSound: true,
     );
 
     const iosDetails = DarwinNotificationDetails();
@@ -157,11 +159,13 @@ class NotificationService {
     }
 
     const androidDetails = AndroidNotificationDetails(
-      'daily_missions_20pm',
+      'flappy_iscte_high_v2',
       'Alerta de Streak',
       channelDescription: 'Notificacoes de urgencia de missoes as 20:00',
-      importance: Importance.high,
+      importance: Importance.max,
       priority: Priority.high,
+      enableVibration: true,
+      playSound: true,
     );
 
     const iosDetails = DarwinNotificationDetails();
@@ -268,12 +272,14 @@ class NotificationService {
     await prefs.setBool(key, true);
 
     const androidDetails = AndroidNotificationDetails(
-      'global_notifications_channel',
+      'flappy_iscte_high_v2',
       'Avisos Globais',
       channelDescription: 'Notificacoes globais da administracao',
       importance: Importance.max,
       priority: Priority.high,
       ticker: 'Nova Notificação',
+      enableVibration: true,
+      playSound: true,
     );
     const iosDetails = DarwinNotificationDetails(
       presentAlert: true,
@@ -282,62 +288,49 @@ class NotificationService {
     );
     const details = NotificationDetails(android: androidDetails, iOS: iosDetails);
 
-    try {
-      await _notificationsPlugin.show(
-        id.hashCode.abs() % 100000,
-        title,
-        body,
-        details,
-      );
-    } catch (e) {
-      debugPrint('Erro ao mostrar notificacao global: $e');
-    }
+    await _notificationsPlugin.show(
+      id.hashCode.abs() % 100000,
+      title,
+      body,
+      details,
+    );
   }
 
-  Future<bool> sendTestNotification() async {
-    if (kIsWeb) return false;
+  Future<void> sendTestNotification() async {
+    if (kIsWeb) {
+      throw Exception('Notificacoes nao sao suportadas na Web.');
+    }
     await init();
 
-    try {
-      if (!kIsWeb && Platform.isAndroid) {
-        final androidImpl = _notificationsPlugin
-            .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin>();
-        final granted = await androidImpl?.requestNotificationsPermission();
-        if (granted == false) {
-          return false;
-        }
+    if (!kIsWeb && Platform.isAndroid) {
+      final androidImpl = _notificationsPlugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      final granted = await androidImpl?.requestNotificationsPermission();
+      if (granted == false) {
+        throw Exception('Permissao de notificacao recusada pelo utilizador.');
       }
+    }
 
-      const title = 'Flappy ISCTE: Teste Global';
-      const body =
-          'Notificação global enviada com sucesso pelo painel de administração.';
+    const title = 'Flappy ISCTE: Teste Global';
+    const body =
+        'Notificacao global enviada com sucesso pelo painel de administracao.';
 
-      try {
-        final response = await Supabase.instance.client
-            .from('notificacoes_globais')
-            .insert({
-              'titulo': title,
-              'mensagem': body,
-              'criado_por': Supabase.instance.client.auth.currentUser?.id,
-            })
-            .select()
-            .single();
+    final response = await Supabase.instance.client
+        .from('notificacoes_globais')
+        .insert({
+          'titulo': title,
+          'mensagem': body,
+          'criado_por': Supabase.instance.client.auth.currentUser?.id,
+        })
+        .select()
+        .single();
 
-        final id = response['id'] as String?;
-        if (id != null) {
-          await _showAndStoreGlobalNotification(id, title, body);
-        }
-      } catch (e) {
-        debugPrint('Erro ao inserir notificacao global no Supabase: $e');
-        await _showAndStoreGlobalNotification(
-            DateTime.now().toIso8601String(), title, body);
-      }
-
-      return true;
-    } catch (e) {
-      debugPrint('Erro ao enviar notificacao de teste: $e');
-      return false;
+    final id = response['id'] as String?;
+    if (id != null) {
+      await _showAndStoreGlobalNotification(id, title, body);
+    } else {
+      throw Exception('Nao foi possivel obter o ID da notificacao inserida.');
     }
   }
 }
