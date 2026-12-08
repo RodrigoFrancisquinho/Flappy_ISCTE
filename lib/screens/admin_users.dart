@@ -248,14 +248,17 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    _buildFilterChip('Todos', total),
-                    const SizedBox(width: 8),
-                    _buildFilterChip('Ativos', active),
-                    const SizedBox(width: 8),
-                    _buildFilterChip('Bloqueados', blocked),
-                  ],
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildFilterChip('Todos', total),
+                      const SizedBox(width: 8),
+                      _buildFilterChip('Ativos', active),
+                      const SizedBox(width: 8),
+                      _buildFilterChip('Bloqueados', blocked),
+                    ],
+                  ),
                 ),
               ],
             ),
