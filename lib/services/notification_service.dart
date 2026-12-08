@@ -16,6 +16,7 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
+  bool _realtimeSubscribed = false;
 
   static const int idMorning10 = 1000;
   static const int idEvening20 = 2000;
@@ -212,7 +213,9 @@ class NotificationService {
   }
 
   void setupRealtimeGlobalNotifications() {
-    if (kIsWeb) return;
+    if (kIsWeb || _realtimeSubscribed) return;
+    _realtimeSubscribed = true;
+
     try {
       Supabase.instance.client
           .channel('public:notificacoes_globais')
@@ -230,7 +233,10 @@ class NotificationService {
               }
             },
           )
-          .subscribe();
+          .subscribe((status, [error]) {
+            debugPrint(
+                'Realtime status (notificacoes_globais): $status, error: $error');
+          });
     } catch (e) {
       debugPrint('Erro no setup realtime de notificacoes globais: $e');
     }
@@ -241,6 +247,7 @@ class NotificationService {
     await init();
     try {
       final fifteenMinsAgo = DateTime.now()
+          .toUtc()
           .subtract(const Duration(minutes: 15))
           .toIso8601String();
       final response = await Supabase.instance.client
