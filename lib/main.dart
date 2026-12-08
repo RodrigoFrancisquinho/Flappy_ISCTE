@@ -632,7 +632,7 @@ class _GamePageState extends State<GamePage> {
       );
     }
 
-    return PopScope(
+    return PopScope( // UI do Jogo
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;

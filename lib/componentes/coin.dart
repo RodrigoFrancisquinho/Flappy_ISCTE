@@ -1,11 +1,10 @@
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
-import 'package:flutter/material.dart';
 
 import '../jogo.dart';
 import 'bird.dart';
 
-class Coin extends PositionComponent
+class Coin extends SpriteComponent
     with CollisionCallbacks, HasGameReference<FlappyGame> {
   Coin({
     required Vector2 position,
@@ -18,16 +17,9 @@ class Coin extends PositionComponent
 
   bool _collected = false;
 
-  final _outerShadow = Paint()..color = const Color(0xFFB8860B);
-  final _goldBody = Paint()..color = const Color(0xFFFFD700);
-  final _innerRing = Paint()
-    ..color = const Color(0xFFFFA500)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.5;
-  final _sparkle = Paint()..color = const Color(0xFFFFF8DC);
-
   @override
   Future<void> onLoad() async {
+    sprite = await game.loadSprite('coin.png');
     add(CircleHitbox());
   }
 
@@ -51,25 +43,11 @@ class Coin extends PositionComponent
   }
 
   @override
-  void onCollisionStart(Set<Vector2> points, PositionComponent other) {
-    super.onCollisionStart(points, other);
+  void onCollisionStart(
+      Set<Vector2> intersectionPoints, PositionComponent other) {
+    super.onCollisionStart(intersectionPoints, other);
     if (other is Bird) {
       collect();
     }
-  }
-
-  @override
-  void render(Canvas canvas) {
-    final center = (size / 2).toOffset();
-    final radius = size.x / 2;
-
-    // Outer edge / shadow
-    canvas.drawCircle(center, radius, _outerShadow);
-    // Main gold body
-    canvas.drawCircle(center, radius - 2, _goldBody);
-    // Inner decorative ring
-    canvas.drawCircle(center, radius - 5, _innerRing);
-    // Center shine / highlight
-    canvas.drawCircle(center, radius - 8, _sparkle);
   }
 }

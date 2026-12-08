@@ -6,7 +6,7 @@ import '../jogo.dart';
 import 'coin.dart';
 import 'pipe.dart';
 
-class Bird extends PositionComponent
+class Bird extends SpriteComponent
     with CollisionCallbacks, HasGameReference<FlappyGame> {
   Bird() : super(size: Vector2.all(36), anchor: Anchor.center);
 
@@ -15,12 +15,9 @@ class Bird extends PositionComponent
 
   double velocity = 0;
 
-  final _body = Paint()..color = const Color(0xFFFFD93B);
-  final _eye = Paint()..color = Colors.black;
-  final _beak = Paint()..color = const Color(0xFFFF8C42);
-
   @override
   Future<void> onLoad() async {
+    sprite = await game.loadSprite('bird.png');
     add(CircleHitbox());
   }
 
@@ -30,7 +27,10 @@ class Bird extends PositionComponent
     angle = 0;
   }
 
-  void flap() => velocity = flapImpulse;
+  void flap() {
+    velocity = flapImpulse;
+    angle = -0.5; // Inclinado para cima ao dar o impulso de voo
+  }
 
   @override
   void update(double dt) {
@@ -39,7 +39,7 @@ class Bird extends PositionComponent
 
     velocity += gravity * dt;
     position.y += velocity * dt;
-    angle = (velocity / 800).clamp(-0.5, 1.0);
+    angle = (velocity / 600).clamp(-0.5, 1.2);
 
     if (position.y < 0 || position.y > game.size.y) {
       game.receberDano();
@@ -54,18 +54,13 @@ class Bird extends PositionComponent
       if (piscar) return;
     }
 
-    final c = (size / 2).toOffset();
-    canvas.drawCircle(c, size.x / 2, _body);
-    canvas.drawCircle(c + const Offset(7, -6), 4, _eye);
-    canvas.drawRect(
-      Rect.fromCenter(center: c + const Offset(18, 3), width: 12, height: 8),
-      _beak,
-    );
+    super.render(canvas);
   }
 
   @override
-  void onCollisionStart(Set<Vector2> points, PositionComponent other) {
-    super.onCollisionStart(points, other);
+  void onCollisionStart(
+      Set<Vector2> intersectionPoints, PositionComponent other) {
+    super.onCollisionStart(intersectionPoints, other);
     if (other is Pipe) game.receberDano();
     if (other is Coin) other.collect();
   }
