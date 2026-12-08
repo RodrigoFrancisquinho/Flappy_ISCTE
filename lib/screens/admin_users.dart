@@ -212,21 +212,9 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     return RefreshIndicator(
       onRefresh: _carregarUtilizadores,
       child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
+        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
         children: [
-          // 1. Cartões de Métricas (KPIs)
-          Row(
-            children: [
-              _buildKpiCard('Total', '$total', _navyDark),
-              const SizedBox(width: 12),
-              _buildKpiCard('Ativos', '$active', Colors.green.shade700),
-              const SizedBox(width: 12),
-              _buildKpiCard('Bloqueados', '$blocked', Colors.red.shade700),
-            ],
-          ),
-          const SizedBox(height: 24),
-
-          // 2. Pesquisa e Filtros
+          // 1. Pesquisa e Filtros (com contagens integradas)
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -262,19 +250,19 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    _buildFilterChip('Todos'),
+                    _buildFilterChip('Todos', total),
                     const SizedBox(width: 8),
-                    _buildFilterChip('Ativos'),
+                    _buildFilterChip('Ativos', active),
                     const SizedBox(width: 8),
-                    _buildFilterChip('Bloqueados'),
+                    _buildFilterChip('Bloqueados', blocked),
                   ],
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
 
-          // 3. Cartão Único Contentor da Lista de Utilizadores
+          // 2. Cartão Único Contentor da Lista de Utilizadores
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
@@ -390,66 +378,11 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     );
   }
 
-  Widget _buildKpiCard(String label, String count, Color dotColor) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.shade200),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x03000000),
-              blurRadius: 6,
-              offset: Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: _subtextColor,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: dotColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  count,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: _textColor,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFilterChip(String label) {
+  Widget _buildFilterChip(String label, int count) {
     final isSelected = _filtroStatus == label;
 
     return ChoiceChip(
-      label: Text(label),
+      label: Text('$label ($count)'),
       selected: isSelected,
       selectedColor: _navyDark,
       backgroundColor: _bgColor,
