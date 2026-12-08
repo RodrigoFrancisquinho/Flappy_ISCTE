@@ -91,7 +91,6 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   static const double pipeSpacing = 272;
 
   late final Bird bird;
-  late final TextComponent scoreText;
   late final TextComponent messageText;
   late final TimerComponent spawner;
 
@@ -129,6 +128,18 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   final coinsNotifier = ValueNotifier<int>(0);
   final livesNotifier = ValueNotifier<int>(0);
   final shieldNotifier = ValueNotifier<double>(0.0);
+  final isPausedNotifier = ValueNotifier<bool>(false);
+
+  void pausarJogo() {
+    if (isGameOver || !started) return;
+    pauseEngine();
+    isPausedNotifier.value = true;
+  }
+
+  void retomarJogo() {
+    resumeEngine();
+    isPausedNotifier.value = false;
+  }
 
   void _notifyState() {
     if (SchedulerBinding.instance.schedulerPhase ==
@@ -156,20 +167,6 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
 
     bird = Bird();
 
-    scoreText = TextComponent(
-      text: '0',
-      anchor: Anchor.center,
-      position: Vector2(size.x / 2, 70),
-      priority: 10,
-      textRenderer: TextPaint(
-        style: const TextStyle(
-          fontSize: 52,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-      ),
-    );
-
     messageText = TextComponent(
       anchor: Anchor.center,
       position: Vector2(size.x / 2, size.y * 0.35),
@@ -190,7 +187,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
       onTick: _spawnPipes,
     );
 
-    await addAll([bird, scoreText, messageText, spawner]);
+    await addAll([bird, messageText, spawner]);
     _reset();
   }
 
@@ -204,6 +201,8 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   }
 
   void _reset() {
+    isPausedNotifier.value = false;
+    if (paused) resumeEngine();
     children.whereType<Pipe>().toList().forEach((p) => p.removeFromParent());
     children.whereType<Coin>().toList().forEach((c) => c.removeFromParent());
     bird.reset(Vector2(size.x * 0.25, size.y / 2));
@@ -211,7 +210,6 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     coins = 0;
     vidasRestantes = maxVidasExtra;
     tempoInvencivel = 0;
-    scoreText.text = '0';
     _notifyState();
     started = false;
     isGameOver = false;
@@ -248,7 +246,6 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
 
   void addPoint() {
     score++;
-    scoreText.text = '$score';
     _notifyState();
     DailyMissionManager().onPipePassed(score);
     _checkLevelUp();
@@ -284,7 +281,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
 
     if (vidasRestantes > 0) {
       vidasRestantes--;
-      tempoInvencivel = 5.0;
+      tempoInvencivel = 2.0;
       bird.velocity = 0; // Estabiliza a velocidade ao levar dano
       tocarSomDano();
       _notifyState();
@@ -345,6 +342,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
 
   @override
   void onTapDown(TapDownEvent event) {
+    if (isPausedNotifier.value) return;
     if (isGameOver) {
       _reset();
       return;

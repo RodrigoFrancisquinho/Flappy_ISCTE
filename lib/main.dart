@@ -477,11 +477,62 @@ class _GamePageState extends State<GamePage> {
   Future<void>? _saveFuture;
   late final FlappyGame _game;
 
+  int _countdown = 0;
+  Timer? _countdownTimer;
+
   @override
   void initState() {
     super.initState();
     _game = FlappyGame(onGameOver: _aoTerminarJogo);
     _carregarConfiguracoesJogo();
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    super.dispose();
+  }
+
+  void _pausarJogo() {
+    _countdownTimer?.cancel();
+    setState(() {
+      _countdown = 0;
+    });
+    _game.pausarJogo();
+  }
+
+  void _iniciarContagemEContinuar() {
+    _game.isPausedNotifier.value = false;
+    _countdownTimer?.cancel();
+    setState(() {
+      _countdown = 3;
+    });
+
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {
+        if (_countdown > 1) {
+          _countdown--;
+        } else {
+          _countdown = 0;
+          timer.cancel();
+          _game.retomarJogo();
+        }
+      });
+    });
+  }
+
+  Future<void> _alternarSom() async {
+    final novoValor = !FlappyGame.somAtivo;
+    setState(() {
+      FlappyGame.somAtivo = novoValor;
+    });
+    try {
+      await PerfilService().atualizarSom(novoValor);
+    } catch (_) {}
   }
 
   Future<void> _carregarConfiguracoesJogo() async {
@@ -624,17 +675,17 @@ class _GamePageState extends State<GamePage> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.favorite, color: Colors.redAccent, size: 18),
+                                      const Icon(Icons.favorite, color: Colors.redAccent, size: 18), // coração
                                       const SizedBox(width: 4),
                                       Text(
                                         '$vidas',
-                                        style: const TextStyle(
+                                        style: const TextStyle( // número de vidas restantes
                                           color: Colors.white,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 15,
                                         ),
                                       ),
-                                      if (invencivel > 0) ...[
+                                      if (invencivel > 0) ...[ // se levar dano o pássaro fica invencível, e aparece o tempo de invencibilidade
                                         const SizedBox(width: 8),
                                         const Icon(Icons.security, color: Colors.lightBlueAccent, size: 18),
                                         const SizedBox(width: 4),
@@ -656,53 +707,234 @@ class _GamePageState extends State<GamePage> {
                         ),
                       ],
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.4),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.star, color: Colors.amber, size: 20),
-                          const SizedBox(width: 6),
-                          ValueListenableBuilder<int>(
-                            valueListenable: _game.scoreNotifier,
-                            builder: (context, score, _) {
-                              return Text(
-                                '$score pts',
-                                style: const TextStyle(
-                                  color: Colors.amber,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 18,
-                                ),
-                              );
-                            },
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container( // SCOREBOARD DO JOGO, Pontos e Moedas
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.4),
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          const SizedBox(width: 12),
-                          const Icon(Icons.monetization_on, color: Colors.amber, size: 20),
-                          const SizedBox(width: 6),
-                          ValueListenableBuilder<int>(
-                            valueListenable: _game.coinsNotifier,
-                            builder: (context, coins, _) {
-                              return Text(
-                                '$coins',
-                                style: const TextStyle(
-                                  color: Colors.amber,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 18,
-                                ),
-                              );
-                            },
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.star, color: Colors.amber, size: 20), // icon pontos
+                              const SizedBox(width: 6),
+                              ValueListenableBuilder<int>(
+                                valueListenable: _game.scoreNotifier,
+                                builder: (context, score, _) {
+                                  return Text(
+                                    '$score pts',
+                                    style: const TextStyle( // pontos
+                                      color: Colors.amber,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 18,
+                                    ),
+                                  );
+                                },
+                              ),
+                              const SizedBox(width: 12),
+                              const Icon(Icons.monetization_on, color: Colors.amber, size: 20), // icon moedas
+                              const SizedBox(width: 6),
+                              ValueListenableBuilder<int>(
+                                valueListenable: _game.coinsNotifier,
+                                builder: (context, coins, _) {
+                                  return Text( // moedas
+                                    '$coins',
+                                    style: const TextStyle(
+                                      color: Colors.amber,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 18,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 8),
+                        ValueListenableBuilder<bool>(
+                          valueListenable: _game.isPausedNotifier,
+                          builder: (context, isPaused, _) {
+                            return Container(
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.4),
+                                shape: BoxShape.circle,
+                              ),
+                              child: IconButton(
+                                icon: Icon(
+                                  isPaused
+                                      ? Icons.play_arrow_rounded
+                                      : Icons.pause_rounded,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                                onPressed: isPaused
+                                    ? _iniciarContagemEContinuar
+                                    : _pausarJogo,
+                                tooltip: isPaused ? 'Continuar' : 'Pausar',
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ),
+
+            // Overlay de Pausa
+            ValueListenableBuilder<bool>(
+              valueListenable: _game.isPausedNotifier,
+              builder: (context, isPaused, _) {
+                if (!isPaused) return const SizedBox.shrink();
+                return Container(
+                  color: Colors.black.withValues(alpha: 0.75),
+                  child: Center(
+                    child: Container(
+                      width: 300,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x33000000),
+                            blurRadius: 16,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.pause_circle_filled_rounded,
+                            size: 56,
+                            color: Color(0xFFE11D48),
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Jogo Pausado',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF1A1D29),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          // Continuar (com contagem decrescente de 3 segundos)
+                          FilledButton.icon(
+                            onPressed: _iniciarContagemEContinuar,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(double.infinity, 48),
+                              backgroundColor: const Color(0xFFE11D48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            icon: const Icon(Icons.play_arrow_rounded, size: 22),
+                            label: const Text(
+                              'Continuar',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          // Alternar som
+                          OutlinedButton.icon(
+                            onPressed: _alternarSom,
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(double.infinity, 48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            icon: Icon(
+                              FlappyGame.somAtivo
+                                  ? Icons.volume_up_rounded
+                                  : Icons.volume_off_rounded,
+                              size: 20,
+                            ),
+                            label: Text(
+                              FlappyGame.somAtivo
+                                  ? 'Som: Ativado'
+                                  : 'Som: Desativado',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          // Sair do jogo
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              _countdownTimer?.cancel();
+                              _game.retomarJogo();
+                              _voltarParaMenu();
+                            },
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(double.infinity, 48),
+                              foregroundColor: Colors.red,
+                              side: const BorderSide(color: Colors.red),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            icon: const Icon(Icons.exit_to_app_rounded, size: 20),
+                            label: const Text(
+                              'Sair do Jogo',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+
+            // Overlay de Contagem Decrescente (3... 2... 1...) ao Retomar
+            if (_countdown > 0)
+              Container(
+                color: Colors.black.withValues(alpha: 0.5),
+                child: Center(
+                  child: Container(
+                    width: 140,
+                    height: 140,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFE11D48),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Color(0x40000000),
+                          blurRadius: 16,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Text(
+                        '$_countdown',
+                        style: const TextStyle(
+                          fontSize: 64,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
