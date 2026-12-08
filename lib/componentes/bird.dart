@@ -61,6 +61,7 @@ class Bird extends SpriteComponent
   void onCollisionStart(
       Set<Vector2> intersectionPoints, PositionComponent other) {
     super.onCollisionStart(intersectionPoints, other);
+    if (game.isPausedNotifier.value || game.isGameOver) return;
     if (other is Pipe) game.receberDano();
     if (other is Coin) other.collect();
   }

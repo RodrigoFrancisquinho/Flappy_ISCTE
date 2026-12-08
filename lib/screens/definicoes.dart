@@ -8,6 +8,7 @@ import '../jogo.dart';
 import '../services/auth_service.dart';
 import '../services/perfil_service.dart';
 import 'login.dart';
+import 'sobre.dart';
 
 class DefinicoesPage extends StatefulWidget {
   const DefinicoesPage({super.key});
@@ -348,6 +349,19 @@ class _DefinicoesPageState extends State<DefinicoesPage> {
             subtitle: const Text('Ativar ou desativar os sons do jogo'),
             value: _somAtivo,
             onChanged: _alterarSom,
+          ),
+          const Divider(),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.info_outline),
+            title: const Text('Sobre o Jogo'),
+            subtitle: const Text('Versão, equipa e créditos de recursos'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SobrePage()),
+              );
+            },
           ),
           const Divider(),
           const SizedBox(height: 32),

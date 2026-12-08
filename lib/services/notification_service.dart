@@ -21,6 +21,8 @@ class NotificationService {
   static const int idMorning10 = 1000;
   static const int idEvening20 = 2000;
 
+  static void Function(String? payload)? onNotificationTapped;
+
   Future<void> init() async {
     if (_initialized) return;
 
@@ -47,8 +49,25 @@ class NotificationService {
     );
 
     try {
-      await _notificationsPlugin.initialize(initSettings);
+      await _notificationsPlugin.initialize(
+        initSettings,
+        onDidReceiveNotificationResponse: (response) {
+          onNotificationTapped?.call(response.payload);
+        },
+      );
       _initialized = true;
+
+      // Trata a abertura da app por clique em notificação quando a app estava fechada
+      final launchDetails =
+          await _notificationsPlugin.getNotificationAppLaunchDetails();
+      if (launchDetails?.didNotificationLaunchApp == true) {
+        final response = launchDetails?.notificationResponse;
+        if (response != null) {
+          Future.delayed(const Duration(milliseconds: 600), () {
+            onNotificationTapped?.call(response.payload);
+          });
+        }
+      }
 
       if (!kIsWeb && Platform.isAndroid) {
         final androidImpl = _notificationsPlugin
@@ -257,7 +276,7 @@ class NotificationService {
           .order('created_at', ascending: false)
           .limit(1);
 
-      if (response is List && response.isNotEmpty) {
+      if (response.isNotEmpty) {
         final record = response.first;
         final id = record['id'] as String?;
         final titulo = record['titulo'] as String? ?? 'Aviso Global';

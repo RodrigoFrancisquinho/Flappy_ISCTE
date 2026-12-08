@@ -8,12 +8,17 @@ import 'config.dart';
 import 'componentes/bird.dart';
 import 'jogo.dart';
 import 'screens/admin.dart';
+import 'screens/admin_game.dart';
+import 'screens/admin_users.dart';
 import 'screens/dailys_bottom_sheet.dart';
 import 'screens/definicoes.dart';
 import 'screens/leaderboard.dart';
 import 'screens/login.dart';
 import 'screens/nova_palavra_passe.dart';
+import 'screens/registo.dart';
+import 'screens/sobre.dart';
 import 'screens/wallet_bottom_sheet.dart';
+import 'screens/wallet_screen.dart';
 import 'services/auth_service.dart';
 import 'services/daily_mission_manager.dart';
 import 'services/notification_service.dart';
@@ -28,6 +33,15 @@ Future<void> main() async {
   );
   await NotificationService().init();
   await DailyMissionManager().init();
+  NotificationService().setupRealtimeGlobalNotifications();
+  NotificationService().checkRecentGlobalNotifications();
+
+  NotificationService.onNotificationTapped = (payload) {
+    if (navigatorKey.currentContext != null) {
+      DailysBottomSheet.show(navigatorKey.currentContext!);
+    }
+  };
+
   runApp(const MyApp());
 }
 
@@ -89,9 +103,53 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: session == null
-          ? const LoginScreen()
-          : const MyHomePage(title: 'Flappy Game'),
+      initialRoute: session == null ? '/login' : '/',
+      onGenerateRoute: (settings) {
+        final currentSession = Supabase.instance.client.auth.currentSession;
+        final name = settings.name;
+
+        // Guard: Proteger rotas autenticadas
+        if (currentSession == null &&
+            name != '/login' &&
+            name != '/registo' &&
+            name != '/nova-palavra-passe') {
+          return MaterialPageRoute(builder: (_) => const LoginScreen());
+        }
+
+        switch (name) {
+          case '/':
+            return MaterialPageRoute(
+              builder: (_) => const MyHomePage(title: 'Flappy Game'),
+            );
+          case '/login':
+            return MaterialPageRoute(builder: (_) => const LoginScreen());
+          case '/registo':
+            return MaterialPageRoute(builder: (_) => const RegistoScreen());
+          case '/nova-palavra-passe':
+            return MaterialPageRoute(
+                builder: (_) => const NovaPalavraPasseScreen());
+          case '/game':
+            return MaterialPageRoute(builder: (_) => const GamePage());
+          case '/leaderboard':
+            return MaterialPageRoute(builder: (_) => const LeaderboardPage());
+          case '/wallet':
+            return MaterialPageRoute(builder: (_) => const WalletScreen());
+          case '/definicoes':
+            return MaterialPageRoute(builder: (_) => const DefinicoesPage());
+          case '/sobre':
+            return MaterialPageRoute(builder: (_) => const SobrePage());
+          case '/admin':
+            return MaterialPageRoute(builder: (_) => const AdminPage());
+          case '/admin/users':
+            return MaterialPageRoute(builder: (_) => const AdminUsersPage());
+          case '/admin/game':
+            return MaterialPageRoute(builder: (_) => const AdminGamePage());
+          default:
+            return MaterialPageRoute(
+              builder: (_) => const MyHomePage(title: 'Flappy Game'),
+            );
+        }
+      },
     );
   }
 }
@@ -194,8 +252,59 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   void _openAdmin() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const AdminPage()),
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Menu de Administração',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF1A1D29),
+                ),
+              ),
+              const SizedBox(height: 16),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.people_outline, color: Color(0xFFE11D48)),
+                title: const Text('Gestão de Utilizadores & Métricas'),
+                subtitle: const Text('Bloquear contas e consultar estatísticas'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const AdminUsersPage()),
+                  );
+                },
+              ),
+              const Divider(),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.tune_outlined, color: Color(0xFFE11D48)),
+                title: const Text('Administração do Jogo'),
+                subtitle: const Text('Moderar pontuações, física e notificações globais'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const AdminGamePage()),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -490,6 +599,7 @@ class _GamePageState extends State<GamePage> {
   @override
   void dispose() {
     _countdownTimer?.cancel();
+    _game.pararMusicaFundo();
     super.dispose();
   }
 
@@ -616,6 +726,7 @@ class _GamePageState extends State<GamePage> {
   }
 
   Future<void> _voltarParaMenu() async {
+    _game.pararMusicaFundo();
     if (_saveFuture != null) {
       await _saveFuture;
     }

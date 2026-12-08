@@ -1,17 +1,266 @@
-# teste
+# Flappy ISCTE — Projeto de Programação Móvel 2026
 
-seila
+**Flappy ISCTE** é uma aplicação móvel desenvolvida em **Flutter** com o motor de jogo **Flame**, integrada com backend **Supabase** (Autenticação, Base de Dados PostgreSQL, Storage e Realtime) e suporte a notificações locais nativas.
 
-## Getting Started
+Este projeto foi desenvolvido no âmbito da Unidade Curricular de **Programação Móvel (PROGMOB 2026)** no **ISCTE - Instituto Universitário de Lisboa** (Vertente B — Jogo com Flame).
 
-This project is a starting point for a Flutter application.
+---
 
-A few resources to get you started if this is your first Flutter project:
+## 📱 Funcionalidades Principais
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+* **Autenticação & Perfis de Utilizador**:
+  * Registo de utilizadores, início de sessão, encerramento de sessão e recuperação de palavra-passe por e-mail (com suporte a *Deep Links* / *Custom Schemes* no Android e Web).
+  * Distinção rigorosa entre os papéis de **Jogador** e **Administrador** com permissões e ecrãs dedicados.
+  * Personalização do perfil com nome de utilizador, preferências de efeitos sonoros e upload de foto de perfil (câmara/galeria) para o Supabase Storage.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+* **Ciclo de Jogo & Mecânicas Flame (5 Níveis)**:
+  * Motor gráfico 2D interativo com simulação de gravidade, impulso de salto (*flap*), velocidade de deslocamento e deteção de colisões por *hitbox*.
+  * Dificuldade progressiva distribuída por **5 Níveis** com cores de céu dinâmicas (Dia, Pôr do Sol, Crepúsculo, Noite e Modo Inferno) e ajuste automático da abertura dos tubos.
+  * Sistema de vidas extra com invencibilidade temporária (escudo protetor) e moedas colecionáveis com multiplicador de sorte (*boost*).
+  * Efeitos sonoros de ação (`Coin.mp3`, `Fly.mp3`) e música de fundo em loop.
+  * Painel de Pausa interativo (*Retomar*, *Reiniciar*, *Sair*) sem destruição do motor de jogo.
+
+* **Missões Diárias Adaptativas ("Dailys") & Streak**:
+  * **3 Escalões de Dificuldade Diária**:
+    * **Bronze (Fácil)**: Passar 25 canos / 20 moedas / 5 partidas (10 moedas base).
+    * **Prata (Médio)**: Alcançar 30% do recorde pessoal numa run / 8 moedas numa run / 3 partidas com >12 pts (25 moedas base).
+    * **Ouro (Hardcore)**: Alcançar 60% do recorde pessoal numa corrida / 30 canos numa run / 50 moedas no dia (60 moedas base).
+  * **Sequência de Dias (*Streak*)**:
+    * Tracker de 1 a 7 dias com multiplicador de recompensas (`x1.0` a `x2.0`) e bónus extra de +50 moedas ao completar a semana.
+    * Reposição automática caso o jogador falhe a conclusão das missões no dia anterior.
+  * Sincronização automática do saldo resgatado com a base de dados do Supabase.
+
+* **Carteira em Tema Claro**:
+  * Interface limpa em Tema Claro (`#F8F9FA` / `#FFFFFF` / `#E11D48`) apresentando o saldo de moedas em tempo real, botão de sincronização manual, histórico recente de ganhos e secção informativa da *Loja de Skins*.
+
+* **Notificações Locais Inteligentes & Avisos Globais**:
+  * **10h00 (Desafio Matinal)**: Lembrete diário automático das missões disponíveis.
+  * **20h00 (Urgência Crítica)**: Lembrete condicional disparado apenas se existirem missões pendentes (com cancelamento automático ao concluir o 3.º desafio do dia).
+  * **Notificações Globais de Administração**: O Administrador pode enviar avisos globais a partir do painel administrativo, os quais são propagados instantaneamente para todos os dispositivos ativos através do Supabase Realtime (`notificacoes_globais`).
+
+* **Painel de Administração Separado**:
+  * **Gestão de Utilizadores & Métricas (`AdminUsersPage`)**: Listagem de utilizadores registrados, bloqueio/desbloqueio de contas em tempo real e painel com contadores de contas ativas e bloqueadas.
+  * **Administração do Jogo (`AdminGamePage`)**: Moderação e eliminação de pontuações suspeitas na leaderboard, ajuste remoto da física do jogo (gravidade, vidas extra, boost de moedas) e botão de teste de notificações globais.
+
+---
+
+## 🛠️ Tecnologias e Packages Utilizados
+
+* **[Flutter SDK](https://flutter.dev/)** (`^3.13.4`) — Framework declarativo para desenvolvimento multiplataforma.
+* **[Flame](https://pub.dev/packages/flame)** (`^1.38.2`) — Motor gráfico 2D para jogos em Flutter.
+* **[Flame Audio](https://pub.dev/packages/flame_audio)** (`^2.12.2`) — Gestão de áudio e efeitos sonoros.
+* **[Supabase Flutter](https://pub.dev/packages/supabase_flutter)** (`^2.18.3`) — Backend-as-a-Service para Autenticação, PostgreSQL, Storage e Realtime.
+* **[Flutter Local Notifications](https://pub.dev/packages/flutter_local_notifications)** (`^19.2.1`) — Agendamento e exibição de notificações locais nativas.
+* **[Timezone](https://pub.dev/packages/timezone)** (`^0.10.1`) — Gestão rigorosa de fusos horários para agendamento de notificações.
+* **[SharedPreferences](https://pub.dev/packages/shared_preferences)** (`^2.5.4`) — Persistência e cache de estado offline.
+* **[Image Picker](https://pub.dev/packages/image_picker)** (`^1.2.4`) — Acesso à câmara e galeria do dispositivo para foto de perfil.
+
+---
+
+## ⚙️ Instruções de Instalação e Configuração
+
+### 1. Pré-requisitos
+* Flutter SDK (versão igual ou superior a `3.13.4`).
+* Android Studio / VS Code com extensão Flutter instalada.
+* Emulador Android ou dispositivo físico (Android 13+ para teste completo de notificações).
+
+### 2. Passos para Executar a Aplicação
+1. Clone o repositório Git:
+   ```bash
+   git clone https://github.com/RodrigoFrancisquinho/Flappy_ISCTE.git
+   cd Flappy_ISCTE
+   ```
+2. Obtenha as dependências do Flutter:
+   ```bash
+   flutter pub get
+   ```
+3. Execute os testes unitários e de widget:
+   ```bash
+   flutter test
+   ```
+4. Inicie a aplicação no dispositivo/emulador:
+   ```bash
+   flutter run
+   ```
+
+---
+
+### 🗄️ 3. Configuração do Backend (Supabase)
+
+Para configurar o backend do projeto no Supabase SQL Editor, execute os seguintes comandos SQL:
+
+```sql
+-- 1. Tabela de Perfis
+CREATE TABLE IF NOT EXISTS public.perfis (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  username TEXT UNIQUE NOT NULL,
+  imagem_perfil TEXT,
+  som_ativo BOOLEAN DEFAULT true,
+  is_admin BOOLEAN DEFAULT false,
+  bloqueado BOOLEAN DEFAULT false,
+  moedas INT DEFAULT 0,
+  dailys_streak INT DEFAULT 1,
+  dailys_last_date TEXT,
+  dailys_data TEXT
+);
+
+-- 2. Tabela de Pontuações
+CREATE TABLE IF NOT EXISTS public.pontuacoes (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  score INT NOT NULL,
+  criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 3. Tabela de Configurações Físicas do Jogo
+CREATE TABLE IF NOT EXISTS public.configuracoes_jogo (
+  id INT PRIMARY KEY DEFAULT 1,
+  boost_moedas INT DEFAULT 1,
+  vidas_extra INT DEFAULT 0,
+  gravidade NUMERIC DEFAULT 1200.0,
+  CONSTRAINT single_row CHECK (id = 1)
+);
+
+-- 4. Tabela de Notificações Globais
+CREATE TABLE IF NOT EXISTS public.notificacoes_globais (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  titulo TEXT NOT NULL,
+  mensagem TEXT NOT NULL,
+  criado_por UUID REFERENCES auth.users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 5. Ativação de Row Level Security (RLS)
+ALTER TABLE public.perfis ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pontuacoes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.configuracoes_jogo ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notificacoes_globais ENABLE ROW LEVEL SECURITY;
+
+-- 6. Políticas RLS
+CREATE POLICY "Leitura pública de perfis" ON public.perfis FOR SELECT USING (true);
+CREATE POLICY "Edição do próprio perfil" ON public.perfis FOR UPDATE USING (auth.uid() = id);
+
+CREATE POLICY "Leitura de pontuações" ON public.pontuacoes FOR SELECT USING (true);
+CREATE POLICY "Inserção da própria pontuação" ON public.pontuacoes FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Leitura de configurações" ON public.configuracoes_jogo FOR SELECT USING (true);
+CREATE POLICY "Leitura de notificações globais" ON public.notificacoes_globais FOR SELECT USING (true);
+CREATE POLICY "Envio de notificações por autenticados" ON public.notificacoes_globais FOR INSERT TO authenticated WITH CHECK (true);
+
+-- 7. Visão de Classificação (Leaderboard)
+CREATE OR REPLACE VIEW public.classificacao AS
+SELECT 
+    p.id AS user_id,
+    p.username,
+    p.imagem_perfil,
+    MAX(s.score) AS melhor_score
+FROM perfis p
+JOIN pontuacoes s ON p.id = s.user_id
+GROUP BY p.id, p.username, p.imagem_perfil
+ORDER BY melhor_score DESC;
+
+-- 8. Ativação do Supabase Realtime
+ALTER PUBLICATION supabase_realtime ADD TABLE public.notificacoes_globais;
+```
+
+---
+
+## 🏗️ Arquitetura e Gestão de Estado
+
+A aplicação adota uma arquitetura modular limpa e declarativa:
+
+```text
+lib/
+├── main.dart                      # Ponto de entrada, roteamento declarativo e guardas de autenticação
+├── config.dart                    # Configurações de acesso ao Supabase
+├── jogo.dart                      # Motor principal FlameGame (física, níveis, colisão, pause e áudio)
+├── componentes/
+│   ├── bird.dart                  # Entidade do Pássaro (gravidade, salto, rotação e vida)
+│   ├── pipe.dart                  # Obstáculos horizontais e atribuição de pontos
+│   └── coin.dart                  # Moedas colecionáveis com animações e sombras
+├── services/
+│   ├── auth_service.dart          # Autenticação (Login, Registo, Recuperação de Password)
+│   ├── perfil_service.dart        # Gestão de perfis, moedas e upload de foto para Storage
+│   ├── score_service.dart         # Submissão de pontuações e leitura da leaderboard
+│   ├── admin_service.dart         # Operações de moderação de utilizadores e física do jogo
+│   ├── daily_mission_manager.dart # Gestão de missões adaptativas, streak e estado
+│   └── notification_service.dart  # Notificações locais (10h, 20h) e Realtime global
+└── screens/
+    ├── login.dart                 # Formulário de Início de Sessão
+    ├── registo.dart               # Formulário de Criar Conta
+    ├── nova_palavra_passe.dart    # Redefinição de Palavra-passe
+    ├── leaderboard.dart           # Tabela Classificativa em Tema Claro
+    ├── definicoes.dart            # Definições de Perfil, Som e Atalho para Sobre
+    ├── sobre.dart                 # Ecrã "Sobre" (Equipa, UC e Créditos de Recursos)
+    ├── wallet_screen.dart         # Carteira de Moedas e Histórico Recente
+    ├── admin.dart                 # Painel Tabulado de Administração
+    ├── admin_users.dart           # Ecrã Dedicado: Gestão de Utilizadores e Métricas
+    ├── admin_game.dart            # Ecrã Dedicado: Administração do Jogo e Notificações
+    └── dailys_bottom_sheet.dart    # Dashboard de Missões Diárias e Streak
+```
+
+### Abordagem de Gestão de Estado
+* **`DailyMissionManager` (`ChangeNotifier`)**: Gere o estado global das missões, progresso em tempo real e multiplicadores de streak, notificando automaticamente a interface via `ListenableBuilder`.
+* **`ValueNotifier`**: Isolamento de estado no motor de jogo Flame (`scoreNotifier`, `coinsNotifier`, `livesNotifier`, `shieldNotifier`, `isPausedNotifier`), permitindo a atualização cirúrgica da interface superior (HUD) sem forçar reconstruções desnecessárias do `GameWidget`.
+* **Roteamento Declarativo com Proteção**: Estruturado com *Route Guards* no `lib/main.dart`, redirecionando automaticamente utilizadores não autenticados para o ecrã de login.
+
+---
+
+## 📊 Tabela de Cumprimento de Requisitos
+
+### Requisitos Gerais (`RC1` a `RC12`)
+
+| ID | Requisito | Estado | Ficheiros de Implementação |
+| :--- | :--- | :--- | :--- |
+| **RC1** | Autenticação | **Concluído** | `lib/services/auth_service.dart`, `lib/screens/login.dart`, `lib/screens/registo.dart`, `lib/screens/nova_palavra_passe.dart` |
+| **RC2** | Perfis de Utilizador | **Concluído** | `lib/screens/admin_users.dart`, `lib/services/perfil_service.dart`, `lib/main.dart` |
+| **RC3** | Permissões no Servidor | **Concluído** | Políticas RLS no Supabase, `lib/services/admin_service.dart`, `lib/services/perfil_service.dart` |
+| **RC4** | Painel de Administração | **Concluído** | `lib/screens/admin.dart`, `lib/screens/admin_users.dart`, `lib/screens/admin_game.dart`, `lib/services/admin_service.dart` |
+| **RC5** | Dados Remotos | **Concluído** | `lib/services/score_service.dart`, `lib/services/perfil_service.dart`, `lib/screens/leaderboard.dart` |
+| **RC6** | Notificações | **Concluído** | `lib/services/notification_service.dart`, `lib/screens/admin_game.dart`, `lib/main.dart` |
+| **RC7** | Navegação | **Concluído** | `lib/main.dart` (Rotas declarativas com Route Guards) |
+| **RC8** | Gestão de Estado | **Concluído** | `lib/services/daily_mission_manager.dart`, `lib/jogo.dart`, `lib/main.dart` |
+| **RC9** | Robustez | **Concluído** | `lib/screens/login.dart`, `lib/screens/registo.dart`, `lib/screens/leaderboard.dart`, `lib/screens/definicoes.dart` |
+| **RC10** | Recurso Nativo | **Concluído** | `lib/screens/definicoes.dart` (`image_picker`), `lib/services/notification_service.dart` |
+| **RC11** | Testes | **Concluído** | `test/unit_test.dart` (5 testes unitários) e `test/widget_test.dart` (2 testes de widget) |
+| **RC12** | Repositório | **Concluído** | `lib/config.dart` (sem segredos nem chaves privadas expostas) |
+
+### Requisitos da Vertente B - Jogo com Flame (`B1` a `B10`)
+
+| ID | Requisito | Estado | Ficheiros de Implementação |
+| :--- | :--- | :--- | :--- |
+| **B1** | Ecrãs fora do jogo | **Concluído** | **10 Ecrãs Distintos** (`lib/screens/login.dart`, `lib/screens/registo.dart`, `lib/main.dart`, `lib/screens/leaderboard.dart`, `lib/screens/definicoes.dart`, `lib/screens/sobre.dart`, `lib/screens/wallet_screen.dart`, `lib/screens/admin.dart`, `lib/screens/admin_users.dart`, `lib/screens/admin_game.dart`). |
+| **B2** | Perfis | **Concluído** | `lib/screens/admin_users.dart`, `lib/main.dart`, `lib/services/perfil_service.dart` (Administrador e Jogador). |
+| **B3** | Ciclo de Jogo | **Concluído** | `lib/jogo.dart`, `lib/main.dart` (Menu ➔ Jogo ➔ Pausa ➔ Game Over ➔ Pontuação com reinício sem sair da app). |
+| **B4** | Conteúdo | **Concluído** | `lib/jogo.dart` (5 Níveis com cores e velocidades distintas). |
+| **B5** | Mecânicas Flame | **Concluído** | `lib/jogo.dart`, `lib/componentes/bird.dart`, `lib/componentes/pipe.dart`, `lib/componentes/coin.dart` (Física, colisões, input e overlays). |
+| **B6** | Áudio | **Concluído** | `lib/jogo.dart`, `lib/screens/definicoes.dart` (Efeitos sonoros e música em loop com opção nas definições). |
+| **B7** | Dados no Backend | **Concluído** | `lib/services/score_service.dart`, `lib/screens/leaderboard.dart` (Pontuações no backend, Top 10 e posição do jogador). |
+| **B8** | Administração do Jogo | **Concluído** | `lib/screens/admin_game.dart`, `lib/services/admin_service.dart` (Remover pontuações e ajustar parâmetros físicos remotamente). |
+| **B9** | Notificações do Jogo | **Concluído** | `lib/services/notification_service.dart`, `lib/services/daily_mission_manager.dart` (Desafios diários, streak e avisos globais). |
+| **B10** | Recursos Gráficos | **Concluído** | `assets/`, `lib/screens/sobre.dart`, `README.md` (Créditos de recursos e licenças). |
+
+---
+
+## 🎨 Créditos de Recursos & Licenças
+
+* **Efeitos Sonoros (`Coin.mp3`, `Fly.mp3`)**:
+  * Carregados via `flame_audio`. Efeitos áudio sob licença **Creative Commons Zero (CC0)** / Domínio Público.
+* **Ícones e Tipografia**:
+  * **Material Design Icons** (Licença Apache 2.0).
+  * **Cupertino Icons** (Licença MIT).
+* **Estrutura Gráfica**:
+  * Desenho vetorial e renderização dinâmica em `Canvas` / `CustomPainter` com paleta em Tema Claro (`#F8F9FA`, `#FFFFFF`, `#1A1D29`, `#E11D48`).
+
+---
+
+## 🤖 Utilização de Ferramentas de IA
+
+Em conformidade com as diretrizes da Unidade Curricular de Programação Móvel 2026, é declarada a utilização de assistentes de Inteligência Artificial (Claude 3.5 Sonnet / Gemini via IDE Android Studio) ao longo do desenvolvimento deste projeto:
+
+1. **Planeamento de Arquitetura e Modelos de Dados**: Auxílio na estruturação das tabelas no Supabase (perfis, pontuações, definições de jogo, notificações globais) e na escrita das políticas de segurança RLS.
+2. **Desenvolvimento de Serviços e Integração Flame**: Apoio na criação dos serviços de autenticação, missões diárias adaptativas (`DailyMissionManager`), notificações agendadas nativas e isolamento de estado do motor Flame via `ValueNotifier`.
+3. **Desenho de Interface em Tema Claro**: Refinamento dos layouts Flutter em tema claro, conversão de componentes modais em ecrãs com `Scaffold` dedicado e alinhamento de HUDs em `SafeArea`.
+4. **Testes Automatizados e Documentação**: Apoio na elaboração da suite de testes unitários e de widget na pasta `test/` e na estruturação do relatório técnico em `README.md`.
+
+*Todo o código gerado foi auditado, testado, revisto e validado pela equipa de desenvolvimento.*

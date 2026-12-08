@@ -46,6 +46,7 @@ class Coin extends SpriteComponent
   void onCollisionStart(
       Set<Vector2> intersectionPoints, PositionComponent other) {
     super.onCollisionStart(intersectionPoints, other);
+    if (game.isPausedNotifier.value || game.isGameOver) return;
     if (other is Bird) {
       collect();
     }

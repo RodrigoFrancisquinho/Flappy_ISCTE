@@ -133,11 +133,17 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   void pausarJogo() {
     if (isGameOver || !started) return;
     pauseEngine();
+    spawner.timer.stop();
+    pararMusicaFundo();
     isPausedNotifier.value = true;
   }
 
   void retomarJogo() {
     resumeEngine();
+    if (started && !isGameOver) {
+      spawner.timer.start();
+      iniciarMusicaFundo();
+    }
     isPausedNotifier.value = false;
   }
 
@@ -306,6 +312,19 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     } catch (_) {}
   }
 
+  void iniciarMusicaFundo() {
+    if (!somAtivo) return;
+    try {
+      FlameAudio.bgm.play('Fly.mp3', volume: 0.3);
+    } catch (_) {}
+  }
+
+  void pararMusicaFundo() {
+    try {
+      FlameAudio.bgm.stop();
+    } catch (_) {}
+  }
+
   void _atualizarLivesText() {
     _notifyState();
   }
@@ -315,7 +334,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     isGameOver = true;
     _bannerTimeLeft = 0;
     spawner.timer.stop();
-    // mandar score para os servers e adicionar pontos ao saldo da conta
+    pararMusicaFundo();
     messageText.text = 'Game over\n${level.name}\nTap to retry';
     DailyMissionManager().onGameOver(score, coins, Duration.zero);
     onGameOver?.call(score, coins);
@@ -352,6 +371,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
       messageText.text = '';
       spawner.timer.start();
       _spawnPipes();
+      iniciarMusicaFundo();
       DailyMissionManager().onGameStarted();
     }
     bird.flap();
