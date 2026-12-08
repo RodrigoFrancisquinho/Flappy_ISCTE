@@ -273,8 +273,13 @@ class NotificationService {
       channelDescription: 'Notificacoes globais da administracao',
       importance: Importance.max,
       priority: Priority.high,
+      ticker: 'Nova Notificação',
     );
-    const iosDetails = DarwinNotificationDetails();
+    const iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+    );
     const details = NotificationDetails(android: androidDetails, iOS: iosDetails);
 
     try {
@@ -304,15 +309,29 @@ class NotificationService {
         }
       }
 
-      // Insere na tabela de notificacoes globais no Supabase para testar Realtime
+      const title = 'Flappy ISCTE: Teste Global';
+      const body =
+          'Notificação global enviada com sucesso pelo painel de administração.';
+
       try {
-        await Supabase.instance.client.from('notificacoes_globais').insert({
-          'titulo': 'Flappy ISCTE: Teste Global',
-          'mensagem': 'Notificação global enviada com sucesso pelo painel de administração.',
-          'criado_por': Supabase.instance.client.auth.currentUser?.id,
-        });
+        final response = await Supabase.instance.client
+            .from('notificacoes_globais')
+            .insert({
+              'titulo': title,
+              'mensagem': body,
+              'criado_por': Supabase.instance.client.auth.currentUser?.id,
+            })
+            .select()
+            .single();
+
+        final id = response['id'] as String?;
+        if (id != null) {
+          await _showAndStoreGlobalNotification(id, title, body);
+        }
       } catch (e) {
         debugPrint('Erro ao inserir notificacao global no Supabase: $e');
+        await _showAndStoreGlobalNotification(
+            DateTime.now().toIso8601String(), title, body);
       }
 
       return true;
