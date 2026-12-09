@@ -290,7 +290,7 @@ class _DefinicoesPageState extends State<DefinicoesPage> {
                   right: 0,
                   child: CircleAvatar(
                     radius: 18,
-                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    backgroundColor: Color(0xFFE11D48),
                     child: const Icon(
                       Icons.camera_alt,
                       size: 18,
@@ -347,6 +347,7 @@ class _DefinicoesPageState extends State<DefinicoesPage> {
             title: const Text('Efeitos Sonoros'),
             subtitle: const Text('Ativar ou desativar os sons do jogo'),
             value: _somAtivo,
+            activeThumbColor: Color(0xFFE11D48),
             onChanged: _alterarSom,
           ),
           const Divider(),
