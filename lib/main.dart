@@ -358,10 +358,10 @@ class _MyHomePageState extends State<MyHomePage> {
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
+            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB),
                 width: 1.0,
@@ -377,15 +377,15 @@ class _MyHomePageState extends State<MyHomePage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 36, color: theme.colorScheme.onSurfaceVariant),
-                const SizedBox(height: 12),
+                Icon(icon, size: 34, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(height: 10),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     label,
                     style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
                       color: theme.colorScheme.onSurface,
                     ),
                   ),
@@ -417,17 +417,26 @@ class _MyHomePageState extends State<MyHomePage> {
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(12),
+                        width: 52,
+                        height: 52,
                         decoration: BoxDecoration(
                           color: isDark ? const Color(0xFF371B24) : const Color(0xFFFFF1F2),
                           shape: BoxShape.circle,
                           border: Border.all(
-                              color: isDark ? const Color(0xFF9F1239) : const Color(0xFFFDA4AF)),
+                            color: isDark ? const Color(0xFF9F1239) : const Color(0xFFFDA4AF),
+                            width: 1.5,
+                          ),
                         ),
-                        child: Icon(
-                          Icons.flutter_dash,
-                          size: 28,
-                          color: isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48),
+                        child: ClipOval(
+                          child: Image.asset(
+                            'assets/images/logo.jpeg',
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => Icon(
+                              Icons.flutter_dash,
+                              size: 28,
+                              color: isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48),
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -647,42 +656,33 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
               const SizedBox(height: 24),
 
-              Column(
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      _buildNavCard(
-                        icon: Icons.emoji_events_outlined,
-                        label: 'Classificação',
-                        onTap: _openLeaderboard,
-                      ),
-                      const SizedBox(width: 14),
-                      _buildNavCard(
-                        icon: Icons.storefront_outlined,
-                        label: 'Loja',
-                        onTap: _openLoja,
-                      ),
-                    ],
+                  _buildNavCard(
+                    icon: Icons.emoji_events_outlined,
+                    label: 'Classificação',
+                    onTap: _openLeaderboard,
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      _buildNavCard(
-                        icon: Icons.settings_outlined,
-                        label: 'Definições',
-                        onTap: _openDefinicoes,
-                      ),
-                      const SizedBox(width: 14),
-                      if (_isAdmin)
-                        _buildNavCard(
-                          icon: Icons.admin_panel_settings_outlined,
-                          label: 'Admin',
-                          onTap: _openAdmin,
-                        )
-                      else
-                        const Expanded(child: SizedBox.shrink()),
-                    ],
+                  const SizedBox(width: 12),
+                  _buildNavCard(
+                    icon: Icons.storefront_outlined,
+                    label: 'Loja',
+                    onTap: _openLoja,
                   ),
+                  const SizedBox(width: 12),
+                  _buildNavCard(
+                    icon: Icons.settings_outlined,
+                    label: 'Definições',
+                    onTap: _openDefinicoes,
+                  ),
+                  if (_isAdmin) ...[
+                    const SizedBox(width: 12),
+                    _buildNavCard(
+                      icon: Icons.admin_panel_settings_outlined,
+                      label: 'Admin',
+                      onTap: _openAdmin,
+                    ),
+                  ],
                 ],
               ),
             ],

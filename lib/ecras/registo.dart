@@ -96,7 +96,8 @@ class _RegistoState extends State<Registo> {
               children: [
                 // Header com logótipo e título
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  width: 80,
+                  height: 80,
                   decoration: BoxDecoration(
                     color: isDark ? const Color(0xFF371B24) : const Color(0xFFFFF1F2),
                     shape: BoxShape.circle,
@@ -105,10 +106,16 @@ class _RegistoState extends State<Registo> {
                       width: 1.5,
                     ),
                   ),
-                  child: Icon(
-                    Icons.flutter_dash,
-                    size: 44,
-                    color: isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48),
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/images/logo.jpeg',
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Icon(
+                        Icons.flutter_dash,
+                        size: 44,
+                        color: isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
