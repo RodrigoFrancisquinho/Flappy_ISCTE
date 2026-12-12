@@ -14,12 +14,14 @@ import 'ecras/desafios_diarios.dart';
 import 'ecras/gestao_jogo.dart';
 import 'ecras/gestao_utilizadores.dart';
 import 'ecras/iniciar_sessao.dart';
+import 'ecras/loja.dart';
 import 'ecras/nova_palavra_passe.dart';
 import 'ecras/painel_admin.dart';
 import 'ecras/registo.dart';
 import 'ecras/resumo_carteira.dart';
 import 'ecras/sobre.dart';
 import 'jogo.dart';
+import 'servicos/gestor_loja.dart';
 import 'servicos/gestor_missoes_diarias.dart';
 import 'servicos/gestor_tema.dart';
 import 'servicos/servico_autenticacao.dart';
@@ -36,6 +38,7 @@ Future<void> main() async {
   await GestorTema().init();
   await ServicoNotificacoes().init();
   await GestorMissoesDiarias().init();
+  await GestorLoja().init();
   ServicoNotificacoes().setupRealtimeGlobalNotifications();
   ServicoNotificacoes().checkRecentGlobalNotifications();
 
@@ -249,6 +252,13 @@ class _MyHomePageState extends State<MyHomePage> {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const Classificacoes()),
     );
+  }
+
+  Future<void> _openLoja() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const Loja()),
+    );
+    _carregarPerfil();
   }
 
   void _openCarteira() {
@@ -643,6 +653,12 @@ class _MyHomePageState extends State<MyHomePage> {
                     icon: Icons.emoji_events_outlined,
                     label: 'Classificação',
                     onTap: _openLeaderboard,
+                  ),
+                  const SizedBox(width: 12),
+                  _buildNavCard(
+                    icon: Icons.storefront_outlined,
+                    label: 'Loja',
+                    onTap: _openLoja,
                   ),
                   const SizedBox(width: 12),
                   _buildNavCard(

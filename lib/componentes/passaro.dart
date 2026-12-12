@@ -3,6 +3,7 @@ import 'package:flame/components.dart';
 import 'package:flutter/material.dart';
 
 import '../jogo.dart';
+import '../servicos/gestor_loja.dart';
 import 'moeda.dart';
 import 'tubo.dart';
 
@@ -17,7 +18,12 @@ class Passaro extends SpriteComponent
 
   @override
   Future<void> onLoad() async {
-    sprite = await game.loadSprite('bird.png');
+    final assetName = GestorLoja().passaroEquipado.assetPath;
+    try {
+      sprite = await game.loadSprite(assetName);
+    } catch (_) {
+      sprite = await game.loadSprite('bird.png');
+    }
     add(CircleHitbox());
   }
 

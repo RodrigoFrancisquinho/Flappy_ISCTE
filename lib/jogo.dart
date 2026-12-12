@@ -42,7 +42,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   static int maxVidasExtra = 0;
   static bool somAtivo = true;
 
-  static const double pipeSpacing = 220.0;
+  static const double pipeSpacing = 320.0;
   static const double pipeWidth = 60.0;
   static const double gapHeight = 160.0;
   static const double pipeSpeed = 200.0;
@@ -52,35 +52,35 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
       name: 'Nível 1 • Manhã Calma',
       minScore: 0,
       pipeSpeed: 200.0,
-      gapHeight: 170.0,
+      gapHeight: 400.0,
       background: Color(0xFF4EC0CA),
     ),
     LevelConfig(
       name: 'Nível 2 • Pôr do Sol',
       minScore: 15,
       pipeSpeed: 230.0,
-      gapHeight: 160.0,
+      gapHeight: 300.0,
       background: Color(0xFFE27B58),
     ),
     LevelConfig(
       name: 'Nível 3 • Crepúsculo',
       minScore: 35,
       pipeSpeed: 260.0,
-      gapHeight: 150.0,
+      gapHeight: 200.0,
       background: Color(0xFF6B4226),
     ),
     LevelConfig(
       name: 'Nível 4 • Noite Estrelada',
       minScore: 60,
       pipeSpeed: 290.0,
-      gapHeight: 140.0,
+      gapHeight: 160.0,
       background: Color(0xFF1A1D29),
     ),
     LevelConfig(
       name: 'Nível 5 • Modo Inferno',
       minScore: 90,
       pipeSpeed: 330.0,
-      gapHeight: 130.0,
+      gapHeight: 140.0,
       background: Color(0xFF881337),
     ),
   ];
