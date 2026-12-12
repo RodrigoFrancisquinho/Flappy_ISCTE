@@ -7,10 +7,10 @@ import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import 'componentes/bird.dart';
-import 'componentes/coin.dart';
-import 'componentes/pipe.dart';
-import 'services/daily_mission_manager.dart';
+import 'componentes/moeda.dart';
+import 'componentes/passaro.dart';
+import 'componentes/tubo.dart';
+import 'servicos/gestor_missoes_diarias.dart';
 
 /// Difficulty settings for one level.
 class LevelConfig {
@@ -38,65 +38,53 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
       onStateChanged;
 
   /// Configurações remotas/globais do jogo
-  static int boostMoedas = 1; // 1 a 4
-  static int maxVidasExtra = 0; // 0 = sem vidas extra
-  static bool somAtivo = true; // Define se os efeitos sonoros estão ativos
+  static int boostMoedas = 1;
+  static int maxVidasExtra = 0;
+  static bool somAtivo = true;
 
-  /// Levels get faster and tighter. The last one is endless.
+  static const double pipeSpacing = 220.0;
+  static const double pipeWidth = 60.0;
+  static const double gapHeight = 160.0;
+  static const double pipeSpeed = 200.0;
+
   static const List<LevelConfig> levels = [
     LevelConfig(
-      name: 'Level 1',
+      name: 'Nível 1 • Manhã Calma',
       minScore: 0,
-      pipeSpeed: 160,
-      gapHeight: 300,
-      background: Color(0xFF70C5CE), // day
+      pipeSpeed: 200.0,
+      gapHeight: 170.0,
+      background: Color(0xFF4EC0CA),
     ),
     LevelConfig(
-      name: 'Level 2',
+      name: 'Nível 2 • Pôr do Sol',
       minScore: 15,
-      pipeSpeed: 190,
-      gapHeight: 270,
-      background: Color(0xFFF4A261), // sunset
+      pipeSpeed: 230.0,
+      gapHeight: 160.0,
+      background: Color(0xFFE27B58),
     ),
     LevelConfig(
-      name: 'Level 3',
-      minScore: 45,
-      pipeSpeed: 220,
-      gapHeight: 240,
-      background: Color(0xFF3D348B), // dusk
+      name: 'Nível 3 • Crepúsculo',
+      minScore: 35,
+      pipeSpeed: 260.0,
+      gapHeight: 150.0,
+      background: Color(0xFF6B4226),
     ),
     LevelConfig(
-      name: 'Level 4',
-      minScore: 75,
-      pipeSpeed: 250,
-      gapHeight: 220,
-      background: Color(0xFF14213D), // night
+      name: 'Nível 4 • Noite Estrelada',
+      minScore: 60,
+      pipeSpeed: 290.0,
+      gapHeight: 140.0,
+      background: Color(0xFF1A1D29),
     ),
     LevelConfig(
-      name: 'Level 5',
-      minScore: 120,
-      pipeSpeed: 280,
-      gapHeight: 200,
-      background: Color(0xFF6B0F1A), // hell mode
+      name: 'Nível 5 • Modo Inferno',
+      minScore: 90,
+      pipeSpeed: 330.0,
+      gapHeight: 130.0,
+      background: Color(0xFF881337),
     ),
   ];
 
-  // Kept static because the Pipe component reads FlappyGame.pipeSpeed.
-  static double pipeSpeed = 160;
-  static const double pipeWidth = 70;
-  static double gapHeight = 300;
-
-  /// Horizontal distance between pipe pairs stays constant (in px), so the
-  /// spawn period shrinks as the pipes get faster.
-  static const double pipeSpacing = 272;
-
-  late final Bird bird;
-  late final TextComponent messageText;
-  late final TimerComponent spawner;
-
-  final _rng = Random();
-  int score = 0;
-  int coins = 0;
   int levelIndex = 0;
   int vidasRestantes = 0;
   double tempoInvencivel = 0;
@@ -147,6 +135,19 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     isPausedNotifier.value = false;
   }
 
+  void alternarPausa() {
+    if (isGameOver) return;
+    if (isPausedNotifier.value) {
+      retomarJogo();
+    } else {
+      pausarJogo();
+    }
+  }
+
+  void reset() {
+    _reset();
+  }
+
   void _notifyState() {
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
@@ -171,7 +172,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
       await FlameAudio.audioCache.loadAll(['Coin.mp3', 'Fly.mp3']);
     } catch (_) {}
 
-    bird = Bird();
+    passaro = Passaro();
 
     messageText = TextComponent(
       anchor: Anchor.center,
@@ -193,25 +194,22 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
       onTick: _spawnPipes,
     );
 
-    await addAll([bird, messageText, spawner]);
+    await addAll([passaro, messageText, spawner]);
     _reset();
   }
 
   /// Applies a level's speed / gap / spawn rate.
   void _applyLevel(int index) {
     levelIndex = index;
-    pipeSpeed = level.pipeSpeed;
-    gapHeight = level.gapHeight;
-    // Timer.limit is mutable; the new period applies from the next cycle.
-    spawner.timer.limit = pipeSpacing / pipeSpeed;
+    spawner.timer.limit = pipeSpacing / level.pipeSpeed;
   }
 
   void _reset() {
     isPausedNotifier.value = false;
     if (paused) resumeEngine();
-    children.whereType<Pipe>().toList().forEach((p) => p.removeFromParent());
-    children.whereType<Coin>().toList().forEach((c) => c.removeFromParent());
-    bird.reset(Vector2(size.x * 0.25, size.y / 2));
+    children.whereType<Tubo>().toList().forEach((p) => p.removeFromParent());
+    children.whereType<Moeda>().toList().forEach((c) => c.removeFromParent());
+    passaro.reset(Vector2(size.x * 0.25, size.y / 2));
     score = 0;
     coins = 0;
     vidasRestantes = maxVidasExtra;
@@ -221,6 +219,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     isGameOver = false;
     _bannerTimeLeft = 0;
     spawner.timer.stop();
+    pararMusicaFundo();
     _applyLevel(0);
     _bgColor = level.background;
     messageText.text = 'Tap to start';
@@ -235,16 +234,16 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     final coinX = size.x + (pipeWidth / 2);
 
     addAll([
-      Pipe(
+      Tubo(
         position: Vector2(size.x, 0),
         size: Vector2(pipeWidth, topHeight),
-        isScorer: true, // only one pipe per pair awards the point
+        isScorer: true,
       ),
-      Pipe(
+      Tubo(
         position: Vector2(size.x, bottomY),
         size: Vector2(pipeWidth, size.y - bottomY),
       ),
-      Coin(
+      Moeda(
         position: Vector2(coinX, gapCenterY),
       ),
     ]);
@@ -253,12 +252,11 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   void addPoint() {
     score++;
     _notifyState();
-    DailyMissionManager().onPipePassed(score);
+    GestorMissoesDiarias().onPipePassed(score);
     _checkLevelUp();
   }
 
   void _checkLevelUp() {
-    // Find the highest level whose threshold has been reached.
     var target = levelIndex;
     while (target + 1 < levels.length &&
         score >= levels[target + 1].minScore) {
@@ -277,7 +275,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     final obtidas = _rng.nextInt(boost) + 1;
     coins += obtidas;
     _notifyState();
-    DailyMissionManager().onCoinCollected(coins);
+    GestorMissoesDiarias().onCoinCollected(coins);
     tocarSomMoeda();
   }
 
@@ -288,7 +286,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     if (vidasRestantes > 0) {
       vidasRestantes--;
       tempoInvencivel = 2.0;
-      bird.velocity = 0; // Estabiliza a velocidade ao levar dano
+      passaro.velocity = 0;
       tocarSomDano();
       _notifyState();
     } else {
@@ -336,14 +334,13 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     spawner.timer.stop();
     pararMusicaFundo();
     messageText.text = 'Game over\n${level.name}\nTap to retry';
-    DailyMissionManager().onGameOver(score, coins, Duration.zero);
+    GestorMissoesDiarias().onGameOver(score, coins, Duration.zero);
     onGameOver?.call(score, coins);
   }
 
   @override
   void update(double dt) {
     super.update(dt);
-    // Smooth sky transition between levels.
     _bgColor = Color.lerp(_bgColor, level.background, min(1.0, dt * 3))!;
     if (_bannerTimeLeft > 0) {
       _bannerTimeLeft -= dt;
@@ -372,8 +369,15 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
       spawner.timer.start();
       _spawnPipes();
       iniciarMusicaFundo();
-      DailyMissionManager().onGameStarted();
+      GestorMissoesDiarias().onGameStarted();
     }
-    bird.flap();
+    passaro.flap();
   }
+
+  int score = 0;
+  int coins = 0;
+  late final Passaro passaro;
+  late final TextComponent messageText;
+  late final TimerComponent spawner;
+  final Random _rng = Random();
 }

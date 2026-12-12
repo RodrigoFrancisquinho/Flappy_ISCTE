@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../services/admin_service.dart';
+import '../servicos/servico_admin.dart';
 
-class AdminUsersPage extends StatefulWidget {
-  const AdminUsersPage({super.key});
+class GestaoUtilizadores extends StatefulWidget {
+  const GestaoUtilizadores({super.key});
 
   @override
-  State<AdminUsersPage> createState() => _AdminUsersPageState();
+  State<GestaoUtilizadores> createState() => _GestaoUtilizadoresState();
 }
 
-class _AdminUsersPageState extends State<AdminUsersPage> {
-  final _adminService = AdminService();
+class _GestaoUtilizadoresState extends State<GestaoUtilizadores> {
+  final _servicoAdmin = ServicoAdmin();
 
   bool _carregandoUtilizadores = true;
   String? _mensagemErroUtilizadores;
@@ -20,9 +20,6 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   String _searchQuery = '';
   String _filtroStatus = 'Todos';
 
-  static const _bgColor = Color(0xFFF6F8FA);
-  static const _textColor = Color(0xFF1A1D29);
-  static const _subtextColor = Color(0xFF6C757D);
   static const _navyDark = Color(0xFF0F2C59);
 
   @override
@@ -49,7 +46,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     });
 
     try {
-      final dados = await _adminService.listarUtilizadores();
+      final dados = await _servicoAdmin.listarUtilizadores();
       if (mounted) {
         setState(() {
           _utilizadores = dados;
@@ -99,7 +96,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     if (confirmado != true) return;
 
     try {
-      await _adminService.definirBloqueio(userId, novoEstado);
+      await _servicoAdmin.definirBloqueio(userId, novoEstado);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -136,28 +133,32 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final totalUsers = _utilizadores.length;
     final blockedUsers =
         _utilizadores.where((u) => u['bloqueado'] == true).length;
     final activeUsers = totalUsers - blockedUsers;
 
     return Scaffold(
-      backgroundColor: _bgColor,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.colorScheme.surface,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title: Text(
           'Gestão de Utilizadores',
           style: TextStyle(
-            color: _textColor,
+            color: theme.colorScheme.onSurface,
             fontWeight: FontWeight.bold,
           ),
         ),
-        iconTheme: const IconThemeData(color: _textColor),
+        iconTheme: IconThemeData(color: theme.colorScheme.onSurface),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1.0),
-          child: Container(color: Colors.grey.shade200, height: 1.0),
+          child: Container(
+              color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+              height: 1.0),
         ),
       ),
       body: Center(
@@ -170,6 +171,9 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   }
 
   Widget _buildBody(int total, int active, int blocked) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     if (_carregandoUtilizadores) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -214,13 +218,14 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
         children: [
-          // 1. Pesquisa e Filtros (com contagens integradas)
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.grey.shade200),
+              border: Border.all(
+                color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -229,8 +234,10 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                   controller: _searchController,
                   decoration: InputDecoration(
                     hintText: 'Pesquisar por nome de utilizador...',
-                    hintStyle: const TextStyle(color: _subtextColor, fontSize: 14),
-                    prefixIcon: const Icon(Icons.search, color: _subtextColor),
+                    hintStyle: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant, fontSize: 14),
+                    prefixIcon: Icon(Icons.search,
+                        color: theme.colorScheme.onSurfaceVariant),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
                             icon: const Icon(Icons.clear, size: 18),
@@ -240,7 +247,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                     contentPadding: const EdgeInsets.symmetric(
                         vertical: 12, horizontal: 16),
                     filled: true,
-                    fillColor: _bgColor,
+                    fillColor: isDark ? Colors.grey.shade900 : const Color(0xFFF6F8FA),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: BorderSide.none,
@@ -264,28 +271,30 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
             ),
           ),
           const SizedBox(height: 16),
-
-          // 2. Cartão Único Contentor da Lista de Utilizadores
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.shade200),
-              boxShadow: const [
+              border: Border.all(
+                color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+              ),
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x05000000),
+                  color: isDark ? Colors.black26 : const Color(0x05000000),
                   blurRadius: 8,
-                  offset: Offset(0, 2),
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
             child: filteredUsers.isEmpty
-                ? const Padding(
-                    padding: EdgeInsets.all(32.0),
+                ? Padding(
+                    padding: const EdgeInsets.all(32.0),
                     child: Center(
                       child: Text(
                         'Nenhum utilizador encontrado com os filtros aplicados.',
-                        style: TextStyle(color: _subtextColor, fontSize: 14),
+                        style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontSize: 14),
                       ),
                     ),
                   )
@@ -293,8 +302,9 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: filteredUsers.length,
-                    separatorBuilder: (context, index) =>
-                        Divider(height: 1, color: Colors.grey.shade100),
+                    separatorBuilder: (context, index) => Divider(
+                        height: 1,
+                        color: isDark ? Colors.grey.shade800 : Colors.grey.shade100),
                     itemBuilder: (context, index) {
                       final u = filteredUsers[index];
                       final String userId = u['id'] as String;
@@ -321,9 +331,9 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                         ),
                         title: Text(
                           username,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: _textColor,
+                            color: theme.colorScheme.onSurface,
                             fontSize: 15,
                           ),
                         ),
@@ -334,10 +344,10 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                           style: TextStyle(
                             fontSize: 13,
                             color: isAdmin
-                                ? Colors.purple.shade700
+                                ? Colors.purple.shade400
                                 : (bloqueado
-                                    ? Colors.red.shade700
-                                    : Colors.green.shade700),
+                                    ? Colors.red.shade500
+                                    : Colors.green.shade500),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -346,15 +356,15 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: Colors.purple.shade50,
+                                  color: Colors.purple.shade500.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
-                                      color: Colors.purple.shade200),
+                                      color: Colors.purple.shade400),
                                 ),
                                 child: Text(
                                   'Admin',
                                   style: TextStyle(
-                                    color: Colors.purple.shade700,
+                                    color: Colors.purple.shade400,
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -382,22 +392,26 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   }
 
   Widget _buildFilterChip(String label, int count) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final isSelected = _filtroStatus == label;
 
     return ChoiceChip(
       label: Text('$label ($count)'),
       selected: isSelected,
       selectedColor: _navyDark,
-      backgroundColor: _bgColor,
+      backgroundColor: isDark ? Colors.grey.shade900 : Colors.white,
       elevation: 0,
       pressElevation: 0,
       side: BorderSide(
-        color: isSelected ? _navyDark : Colors.grey.shade300,
+        color: isSelected
+            ? _navyDark
+            : (isDark ? Colors.grey.shade700 : Colors.grey.shade300),
       ),
       labelStyle: TextStyle(
         fontSize: 13,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-        color: isSelected ? Colors.white : _textColor,
+        color: isSelected ? Colors.white : theme.colorScheme.onSurface,
       ),
       onSelected: (selected) {
         if (selected) {

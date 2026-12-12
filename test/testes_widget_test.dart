@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:teste/config.dart';
-import 'package:teste/screens/sobre.dart';
+import 'package:teste/configuracoes.dart';
+import 'package:teste/ecras/sobre.dart';
 
 void main() {
   setUpAll(() async {
@@ -11,18 +11,18 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     try {
       await Supabase.initialize(
-        url: SupabaseConfig.url,
-        anonKey: SupabaseConfig.anonKey,
+        url: ConfiguracoesSupabase.url,
+        anonKey: ConfiguracoesSupabase.anonKey,
       );
     } catch (_) {}
   });
 
   group('Testes de Widget - Flappy ISCTE', () {
-    testWidgets('1. Renderização do Ecrã Sobre (SobrePage)',
+    testWidgets('1. Renderização do Ecrã Sobre (Sobre)',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: SobrePage(),
+          home: Sobre(),
         ),
       );
 
@@ -37,7 +37,7 @@ void main() {
         (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: SobrePage(),
+          home: Sobre(),
         ),
       );
 

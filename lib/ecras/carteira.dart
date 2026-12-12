@@ -1,27 +1,24 @@
 import 'package:flutter/material.dart';
 
-import '../services/daily_mission_manager.dart';
-import '../services/perfil_service.dart';
+import '../servicos/gestor_missoes_diarias.dart';
+import '../servicos/servico_perfil.dart';
 
-class WalletScreen extends StatefulWidget {
-  const WalletScreen({super.key});
+class Carteira extends StatefulWidget {
+  const Carteira({super.key});
 
   @override
-  State<WalletScreen> createState() => _WalletScreenState();
+  State<Carteira> createState() => _CarteiraState();
 }
 
-class _WalletScreenState extends State<WalletScreen> {
-  final _perfilService = PerfilService();
-  final _missionManager = DailyMissionManager();
+class _CarteiraState extends State<Carteira> {
+  final _servicoPerfil = ServicoPerfil();
+  final _gestor = GestorMissoesDiarias();
 
   int _saldoLocal = 0;
   bool _sincronizando = false;
   String? _mensagemErro;
   List<Map<String, dynamic>> _historico = [];
 
-  static const _bgColor = Color(0xFFF8F9FA);
-  static const _textColor = Color(0xFF1A1D29);
-  static const _subtextColor = Color(0xFF6C757D);
   static const _pinkBg = Color(0xFFFFF1F2);
   static const _pinkBorder = Color(0xFFFDA4AF);
   static const _pinkAccent = Color(0xFFE11D48);
@@ -33,7 +30,7 @@ class _WalletScreenState extends State<WalletScreen> {
   }
 
   Future<void> _carregarDados() async {
-    final list = await _missionManager.getRecentTransactions();
+    final list = await _gestor.getRecentTransactions();
     if (mounted) {
       setState(() {
         _historico = list;
@@ -49,7 +46,7 @@ class _WalletScreenState extends State<WalletScreen> {
     });
 
     try {
-      final perfil = await _perfilService.obterPerfil().timeout(
+      final perfil = await _servicoPerfil.obterPerfil().timeout(
         const Duration(seconds: 4),
       );
       final moedasSupabase = (perfil['moedas'] as num?)?.toInt() ?? 0;
@@ -72,20 +69,23 @@ class _WalletScreenState extends State<WalletScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: _bgColor,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.colorScheme.surface,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title: Text(
           'Carteira de Moedas',
           style: TextStyle(
-            color: _textColor,
+            color: theme.colorScheme.onSurface,
             fontWeight: FontWeight.bold,
           ),
         ),
-        iconTheme: const IconThemeData(color: _textColor),
+        iconTheme: IconThemeData(color: theme.colorScheme.onSurface),
         actions: [
           IconButton(
             icon: _sincronizando
@@ -104,7 +104,9 @@ class _WalletScreenState extends State<WalletScreen> {
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1.0),
-          child: Container(color: Colors.grey.shade200, height: 1.0),
+          child: Container(
+              color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+              height: 1.0),
         ),
       ),
       body: SingleChildScrollView(
@@ -127,39 +129,40 @@ class _WalletScreenState extends State<WalletScreen> {
               ),
               const SizedBox(height: 16),
             ],
-
-            // Cartão Principal de Saldo
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: _pinkBg,
+                color: isDark ? const Color(0xFF371B24) : _pinkBg,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: _pinkBorder, width: 1.0),
-                boxShadow: const [
+                border: Border.all(
+                  color: isDark ? const Color(0xFF9F1239) : _pinkBorder,
+                  width: 1.0,
+                ),
+                boxShadow: [
                   BoxShadow(
-                    color: Color(0x05000000),
+                    color: isDark ? Colors.black26 : const Color(0x05000000),
                     blurRadius: 10,
-                    offset: Offset(0, 4),
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
                       Icon(
                         Icons.account_balance_wallet_outlined,
                         size: 22,
-                        color: _pinkAccent,
+                        color: isDark ? const Color(0xFFFB7185) : _pinkAccent,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
                         'Saldo Disponível',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: _subtextColor,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -171,19 +174,19 @@ class _WalletScreenState extends State<WalletScreen> {
                     children: [
                       Text(
                         '$_saldoLocal',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 38,
                           fontWeight: FontWeight.bold,
-                          color: _textColor,
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Text(
+                      Text(
                         'moedas',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: _pinkAccent,
+                          color: isDark ? const Color(0xFFFB7185) : _pinkAccent,
                         ),
                       ),
                     ],
@@ -192,31 +195,31 @@ class _WalletScreenState extends State<WalletScreen> {
               ),
             ),
             const SizedBox(height: 28),
-
-            // Resumo de Ganhos / Histórico Recente
-            const Text(
+            Text(
               'HISTÓRICO RECENTE DE GANHOS',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: _subtextColor,
+                color: theme.colorScheme.onSurfaceVariant,
                 letterSpacing: 0.5,
               ),
             ),
             const SizedBox(height: 12),
-
             if (_historico.isEmpty)
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: theme.colorScheme.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                  border: Border.all(
+                    color: isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB),
+                  ),
                 ),
-                child: const Center(
+                child: Center(
                   child: Text(
                     'Nenhum histórico de ganhos recente.',
-                    style: TextStyle(fontSize: 14, color: _subtextColor),
+                    style: TextStyle(
+                        fontSize: 14, color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ),
               )
@@ -234,9 +237,11 @@ class _WalletScreenState extends State<WalletScreen> {
                       vertical: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: theme.colorScheme.surface,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                      border: Border.all(
+                        color: isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB),
+                      ),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -246,13 +251,13 @@ class _WalletScreenState extends State<WalletScreen> {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: _pinkBg,
+                                color: isDark ? const Color(0xFF371B24) : _pinkBg,
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.add_circle_outline,
                                 size: 20,
-                                color: _pinkAccent,
+                                color: isDark ? const Color(0xFFFB7185) : _pinkAccent,
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -261,18 +266,18 @@ class _WalletScreenState extends State<WalletScreen> {
                               children: [
                                 Text(
                                   title,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
-                                    color: _textColor,
+                                    color: theme.colorScheme.onSurface,
                                   ),
                                 ),
                                 if (time.isNotEmpty)
                                   Text(
                                     'Hoje às $time',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
-                                      color: _subtextColor,
+                                      color: theme.colorScheme.onSurfaceVariant,
                                     ),
                                   ),
                               ],
@@ -285,13 +290,13 @@ class _WalletScreenState extends State<WalletScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.green.shade50,
+                            color: isDark ? Colors.green.shade900.withValues(alpha: 0.3) : Colors.green.shade50,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             '+$amount moedas',
                             style: TextStyle(
-                              color: Colors.green.shade700,
+                              color: Colors.green.shade500,
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                             ),
@@ -303,32 +308,34 @@ class _WalletScreenState extends State<WalletScreen> {
                 }).toList(),
               ),
             const SizedBox(height: 28),
-
-            // Secção de Loja de Skins
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: theme.colorScheme.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE5E7EB)),
+                border: Border.all(
+                  color: isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB),
+                ),
               ),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade50,
+                      color: isDark ? Colors.grey.shade900 : Colors.grey.shade50,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                      border: Border.all(
+                        color: isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB),
+                      ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.storefront_outlined,
                       size: 26,
-                      color: _subtextColor,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(width: 16),
-                  const Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -336,15 +343,15 @@ class _WalletScreenState extends State<WalletScreen> {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: _textColor,
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         'Em breve — Personaliza o teu jogo',
                         style: TextStyle(
                           fontSize: 13,
-                          color: _subtextColor,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],

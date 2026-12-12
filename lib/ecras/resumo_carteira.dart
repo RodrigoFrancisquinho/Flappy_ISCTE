@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../services/daily_mission_manager.dart';
-import '../services/perfil_service.dart';
+import '../servicos/gestor_missoes_diarias.dart';
+import '../servicos/servico_perfil.dart';
 
-class WalletBottomSheet extends StatefulWidget {
-  const WalletBottomSheet({
+class ResumoCarteira extends StatefulWidget {
+  const ResumoCarteira({
     super.key,
     required this.initialMoedas,
     this.onMoedasUpdated,
@@ -22,7 +22,7 @@ class WalletBottomSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => WalletBottomSheet(
+      builder: (_) => ResumoCarteira(
         initialMoedas: initialMoedas,
         onMoedasUpdated: onMoedasUpdated,
       ),
@@ -30,21 +30,18 @@ class WalletBottomSheet extends StatefulWidget {
   }
 
   @override
-  State<WalletBottomSheet> createState() => _WalletBottomSheetState();
+  State<ResumoCarteira> createState() => _ResumoCarteiraState();
 }
 
-class _WalletBottomSheetState extends State<WalletBottomSheet> {
-  final _perfilService = PerfilService();
-  final _missionManager = DailyMissionManager();
+class _ResumoCarteiraState extends State<ResumoCarteira> {
+  final _servicoPerfil = ServicoPerfil();
+  final _gestor = GestorMissoesDiarias();
 
   late int _saldoLocal;
   bool _sincronizando = false;
   String? _mensagemErro;
   List<Map<String, dynamic>> _historico = [];
 
-  static const _bgColor = Color(0xFFFFFFFF);
-  static const _textColor = Color(0xFF1A1D29);
-  static const _subtextColor = Color(0xFF6C757D);
   static const _pinkBg = Color(0xFFFFF1F2);
   static const _pinkBorder = Color(0xFFFDA4AF);
   static const _pinkAccent = Color(0xFFE11D48);
@@ -58,7 +55,7 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
   }
 
   Future<void> _carregarHistoricoLocal() async {
-    final list = await _missionManager.getRecentTransactions();
+    final list = await _gestor.getRecentTransactions();
     if (mounted) {
       setState(() {
         _historico = list;
@@ -73,7 +70,7 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
     });
 
     try {
-      final perfil = await _perfilService.obterPerfil().timeout(
+      final perfil = await _servicoPerfil.obterPerfil().timeout(
         const Duration(seconds: 4),
       );
       final moedasSupabase = (perfil['moedas'] as num?)?.toInt() ?? _saldoLocal;
@@ -89,7 +86,7 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
       if (mounted) {
         setState(() {
           _sincronizando = false;
-          _mensagemErro = 'Nao foi possivel sincronizar o saldo online.';
+          _mensagemErro = 'Não foi possível sincronizar o saldo online.';
         });
       }
     }
@@ -97,10 +94,13 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Container(
-      decoration: const BoxDecoration(
-        color: _bgColor,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: const EdgeInsets.all(20.0),
       child: SingleChildScrollView(
@@ -108,29 +108,26 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Barra de arrasto
             Center(
               child: Container(
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: isDark ? Colors.grey.shade700 : Colors.grey.shade300,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             const SizedBox(height: 16),
-
-            // A. Cabeçalho
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Carteira',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: _textColor,
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
                 Row(
@@ -147,14 +144,14 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
                               ),
                             )
                           : const Icon(Icons.refresh_outlined, size: 22),
-                      color: _subtextColor,
+                      color: theme.colorScheme.onSurfaceVariant,
                       onPressed:
                           _sincronizando ? null : _sincronizarComSupabase,
                       tooltip: 'Atualizar Saldo',
                     ),
                     IconButton(
                       icon: const Icon(Icons.close, size: 22),
-                      color: _subtextColor,
+                      color: theme.colorScheme.onSurfaceVariant,
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
@@ -162,7 +159,6 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
               ],
             ),
             const SizedBox(height: 16),
-
             if (_mensagemErro != null) ...[
               Container(
                 padding: const EdgeInsets.all(10),
@@ -181,32 +177,33 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
               ),
               const SizedBox(height: 12),
             ],
-
-            // B. Cartão Principal de Saldo
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: _pinkBg,
+                color: isDark ? const Color(0xFF371B24) : _pinkBg,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _pinkBorder, width: 1.0),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF9F1239) : _pinkBorder,
+                  width: 1.0,
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    children: const [
+                    children: [
                       Icon(
                         Icons.account_balance_wallet_outlined,
                         size: 20,
-                        color: _pinkAccent,
+                        color: isDark ? const Color(0xFFFB7185) : _pinkAccent,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
-                        'Saldo Disponivel',
+                        'Saldo Disponível',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: _subtextColor,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -218,19 +215,19 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
                     children: [
                       Text(
                         '$_saldoLocal',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.bold,
-                          color: _textColor,
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Text(
+                      Text(
                         'moedas',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: _pinkAccent,
+                          color: isDark ? const Color(0xFFFB7185) : _pinkAccent,
                         ),
                       ),
                     ],
@@ -239,31 +236,31 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
               ),
             ),
             const SizedBox(height: 24),
-
-            // C. Resumo de Ganhos / Histórico Recente
-            const Text(
-              'HISTORICO RECENTE',
+            Text(
+              'HISTÓRICO RECENTE',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: _subtextColor,
+                color: theme.colorScheme.onSurfaceVariant,
                 letterSpacing: 0.5,
               ),
             ),
             const SizedBox(height: 12),
-
             if (_historico.isEmpty)
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
+                  color: isDark ? Colors.grey.shade900 : Colors.grey.shade50,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                  border: Border.all(
+                    color: isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB),
+                  ),
                 ),
-                child: const Center(
+                child: Center(
                   child: Text(
-                    'Nenhum historico de ganhos recente.',
-                    style: TextStyle(fontSize: 13, color: _subtextColor),
+                    'Nenhum histórico de ganhos recente.',
+                    style: TextStyle(
+                        fontSize: 13, color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ),
               )
@@ -281,9 +278,11 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: theme.colorScheme.surface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                      border: Border.all(
+                        color: isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB),
+                      ),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -293,13 +292,13 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
                             Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
-                                color: _pinkBg,
+                                color: isDark ? const Color(0xFF371B24) : _pinkBg,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.add_circle_outline,
                                 size: 18,
-                                color: _pinkAccent,
+                                color: isDark ? const Color(0xFFFB7185) : _pinkAccent,
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -308,18 +307,18 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
                               children: [
                                 Text(
                                   title,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
-                                    color: _textColor,
+                                    color: theme.colorScheme.onSurface,
                                   ),
                                 ),
                                 if (time.isNotEmpty)
                                   Text(
-                                    'Hoje as $time',
-                                    style: const TextStyle(
+                                    'Hoje às $time',
+                                    style: TextStyle(
                                       fontSize: 11,
-                                      color: _subtextColor,
+                                      color: theme.colorScheme.onSurfaceVariant,
                                     ),
                                   ),
                               ],
@@ -332,13 +331,13 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.green.shade50,
+                            color: isDark ? Colors.green.shade900.withValues(alpha: 0.3) : Colors.green.shade50,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             '+$amount moedas',
                             style: TextStyle(
-                              color: Colors.green.shade700,
+                              color: Colors.green.shade500,
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                             ),
@@ -350,48 +349,50 @@ class _WalletBottomSheetState extends State<WalletBottomSheet> {
                 }).toList(),
               ),
             const SizedBox(height: 24),
-
-            // D. Secção de Loja / Skins
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.grey.shade50,
+                color: isDark ? Colors.grey.shade900 : Colors.grey.shade50,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE5E7EB)),
+                border: Border.all(
+                  color: isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB),
+                ),
               ),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: theme.colorScheme.surface,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                      border: Border.all(
+                        color: isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB),
+                      ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.storefront_outlined,
                       size: 22,
-                      color: _subtextColor,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(width: 14),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Text(
                         'Loja de Skins',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: _textColor,
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         'Em breve — Personaliza o teu jogo',
                         style: TextStyle(
                           fontSize: 12,
-                          color: _subtextColor,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],

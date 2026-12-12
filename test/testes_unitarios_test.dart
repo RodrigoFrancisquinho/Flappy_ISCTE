@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:teste/jogo.dart';
-import 'package:teste/services/daily_mission_manager.dart';
+import 'package:teste/servicos/gestor_missoes_diarias.dart';
 
 void main() {
   setUpAll(() {
@@ -11,10 +11,10 @@ void main() {
 
   group('Testes Unitários - Flappy ISCTE', () {
     test('1. Cálculo de multiplicador de streak por dias seguidos', () {
-      final manager = DailyMissionManager();
+      final gestor = GestorMissoesDiarias();
 
-      expect(manager.streakDays >= 1, isTrue);
-      expect(manager.streakMultiplier, greaterThanOrEqualTo(1.0));
+      expect(gestor.streakDays >= 1, isTrue);
+      expect(gestor.streakMultiplier, greaterThanOrEqualTo(1.0));
     });
 
     test('2. Progresso e conclusão de Missão Diária (DailyMission)', () {
@@ -39,7 +39,7 @@ void main() {
       expect(levels.length, equals(5));
       expect(levels[0].minScore, equals(0));
       expect(levels[1].minScore, equals(15));
-      expect(levels[4].minScore, equals(120));
+      expect(levels[4].minScore, equals(90));
 
       expect(levels[4].pipeSpeed, greaterThan(levels[0].pipeSpeed));
       expect(levels[4].gapHeight, lessThan(levels[0].gapHeight));

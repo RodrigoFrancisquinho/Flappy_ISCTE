@@ -2,32 +2,29 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../services/daily_mission_manager.dart';
+import '../servicos/gestor_missoes_diarias.dart';
 
-class DailysBottomSheet extends StatefulWidget {
-  const DailysBottomSheet({super.key});
+class DesafiosDiarios extends StatefulWidget {
+  const DesafiosDiarios({super.key});
 
   static void show(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const DailysBottomSheet(),
+      builder: (_) => const DesafiosDiarios(),
     );
   }
 
   @override
-  State<DailysBottomSheet> createState() => _DailysBottomSheetState();
+  State<DesafiosDiarios> createState() => _DesafiosDiariosState();
 }
 
-class _DailysBottomSheetState extends State<DailysBottomSheet> {
-  final _manager = DailyMissionManager();
+class _DesafiosDiariosState extends State<DesafiosDiarios> {
+  final _gestor = GestorMissoesDiarias();
   Timer? _countdownTimer;
   String _timeRemaining = '00:00:00';
 
-  static const _bgColor = Color(0xFFFFFFFF);
-  static const _textColor = Color(0xFF1A1D29);
-  static const _subtextColor = Color(0xFF6C757D);
   static const _pinkBg = Color(0xFFFFF1F2);
   static const _pinkBorder = Color(0xFFFDA4AF);
   static const _pinkAccent = Color(0xFFE11D48);
@@ -74,7 +71,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
 
   Future<void> _handleClaim(DailyMission mission) async {
     try {
-      final awarded = await _manager.claimReward(mission);
+      final awarded = await _gestor.claimReward(mission);
       if (awarded > 0 && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -100,13 +97,16 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return ListenableBuilder(
-      listenable: _manager,
+      listenable: _gestor,
       builder: (context, _) {
         return Container(
-          decoration: const BoxDecoration(
-            color: _bgColor,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.all(20.0),
           child: SingleChildScrollView(
@@ -114,29 +114,26 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Barra de arrasto superior
                 Center(
                   child: Container(
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
+                      color: isDark ? Colors.grey.shade700 : Colors.grey.shade300,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
-
-                // Cabeçalho: Título e Contagem Decrescente
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Missões Diárias',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: _textColor,
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                     Container(
@@ -145,25 +142,26 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
+                        color: isDark ? Colors.grey.shade900 : Colors.grey.shade100,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.grey.shade300),
+                        border: Border.all(
+                            color: isDark ? Colors.grey.shade800 : Colors.grey.shade300),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.timer_outlined,
                             size: 15,
-                            color: _subtextColor,
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             'Renova em: $_timeRemaining',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: _subtextColor,
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -172,9 +170,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                   ],
                 ),
                 const SizedBox(height: 16),
-
-                // Aviso de reset de streak se aplicável
-                if (_manager.wasStreakReset) ...[
+                if (_gestor.wasStreakReset) ...[
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -193,38 +189,32 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                   ),
                   const SizedBox(height: 16),
                 ],
-
-                // Tracker de Streak (7 dias)
                 _buildStreakTracker(),
                 const SizedBox(height: 20),
-
-                // Subtítulo
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'DESAFIOS DO DIA',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: _subtextColor,
+                        color: theme.colorScheme.onSurfaceVariant,
                         letterSpacing: 0.5,
                       ),
                     ),
                     Text(
-                      '${_manager.completedCount}/3 Concluídas',
-                      style: const TextStyle(
+                      '${_gestor.completedCount}/3 Concluídas',
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: _pinkAccent,
+                        color: isDark ? const Color(0xFFFB7185) : _pinkAccent,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
-
-                // Cartões de Missão
-                ..._manager.missions.map((mission) => _buildMissionCard(mission)),
+                ..._gestor.missions.map((mission) => _buildMissionCard(mission)),
                 const SizedBox(height: 12),
               ],
             ),
@@ -235,12 +225,17 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
   }
 
   Widget _buildStreakTracker() {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _pinkBg,
+        color: isDark ? const Color(0xFF371B24) : _pinkBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _pinkBorder),
+        border: Border.all(
+          color: isDark ? const Color(0xFF9F1239) : _pinkBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,21 +244,21 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Sequência de Dias: ${_manager.streakDays} Dias',
-                style: const TextStyle(
+                'Sequência de Dias: ${_gestor.streakDays} Dias',
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: _textColor,
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: _pinkAccent,
+                  color: isDark ? const Color(0xFFFB7185) : _pinkAccent,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  'Multiplicador x${_manager.streakMultiplier.toStringAsFixed(1)}',
+                  'Multiplicador x${_gestor.streakMultiplier.toStringAsFixed(1)}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 11,
@@ -278,7 +273,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: List.generate(7, (index) {
               final dayNumber = index + 1;
-              final isActive = dayNumber <= _manager.streakDays;
+              final isActive = dayNumber <= _gestor.streakDays;
               String multText = 'x1.0';
               if (dayNumber >= 6) {
                 multText = 'x2.0';
@@ -295,9 +290,13 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                     height: 36,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: isActive ? _pinkAccent : Colors.white,
+                      color: isActive
+                          ? (isDark ? const Color(0xFFFB7185) : _pinkAccent)
+                          : theme.colorScheme.surface,
                       border: Border.all(
-                        color: isActive ? _pinkAccent : Colors.grey.shade300,
+                        color: isActive
+                            ? (isDark ? const Color(0xFFFB7185) : _pinkAccent)
+                            : Colors.grey.shade400,
                         width: 1.5,
                       ),
                     ),
@@ -307,7 +306,9 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: isActive ? Colors.white : _subtextColor,
+                          color: isActive
+                              ? Colors.white
+                              : theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -318,7 +319,9 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
-                      color: isActive ? _pinkAccent : _subtextColor,
+                      color: isActive
+                          ? (isDark ? const Color(0xFFFB7185) : _pinkAccent)
+                          : theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -331,6 +334,8 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
   }
 
   Widget _buildMissionCard(DailyMission mission) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     Color badgeBg;
     Color badgeText;
     String difficultyLabel;
@@ -354,7 +359,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
     }
 
     final multipliedValue =
-        (mission.baseCoins * _manager.streakMultiplier).round();
+        (mission.baseCoins * _gestor.streakMultiplier).round();
     final progressRatio =
         (mission.currentProgress / mission.targetValue).clamp(0.0, 1.0);
 
@@ -362,17 +367,19 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: mission.isCompleted ? _pinkBorder : Colors.grey.shade200,
+          color: mission.isCompleted
+              ? (isDark ? const Color(0xFFFB7185) : _pinkBorder)
+              : (isDark ? Colors.grey.shade800 : Colors.grey.shade200),
           width: mission.isCompleted ? 1.5 : 1.0,
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x05000000),
+            color: isDark ? Colors.black26 : const Color(0x05000000),
             blurRadius: 6,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -398,11 +405,11 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                 ),
               ),
               Text(
-                '+${mission.baseCoins} moedas (x${_manager.streakMultiplier.toStringAsFixed(1)} = $multipliedValue)',
-                style: const TextStyle(
+                '+${mission.baseCoins} moedas (x${_gestor.streakMultiplier.toStringAsFixed(1)} = $multipliedValue)',
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: _textColor,
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
             ],
@@ -410,18 +417,18 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
           const SizedBox(height: 8),
           Text(
             mission.title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,
-              color: _textColor,
+              color: theme.colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             mission.description,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: _subtextColor,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 10),
@@ -433,9 +440,9 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
                   child: LinearProgressIndicator(
                     value: progressRatio,
                     minHeight: 8,
-                    backgroundColor: Colors.grey.shade200,
+                    backgroundColor: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      mission.isCompleted ? _pinkAccent : Colors.amber,
+                      mission.isCompleted ? (isDark ? const Color(0xFFFB7185) : _pinkAccent) : Colors.amber,
                     ),
                   ),
                 ),
@@ -443,10 +450,10 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
               const SizedBox(width: 10),
               Text(
                 '${mission.currentProgress}/${mission.targetValue}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: _textColor,
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
             ],
@@ -462,18 +469,20 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
   }
 
   Widget _buildActionButton(DailyMission mission) {
+    final theme = Theme.of(context);
+
     if (mission.isClaimed) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.green.shade50,
+          color: Colors.green.shade500.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.green.shade200),
+          border: Border.all(color: Colors.green.shade500),
         ),
         child: Text(
           'Reclamado',
           style: TextStyle(
-            color: Colors.green.shade700,
+            color: Colors.green.shade500,
             fontSize: 12,
             fontWeight: FontWeight.bold,
           ),
@@ -485,7 +494,7 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
       return ElevatedButton(
         onPressed: () => _handleClaim(mission),
         style: ElevatedButton.styleFrom(
-          backgroundColor: _pinkAccent,
+          backgroundColor: const Color(0xFFE11D48),
           foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
@@ -506,13 +515,13 @@ class _DailysBottomSheetState extends State<DailysBottomSheet> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: const Text(
+      child: Text(
         'Em progresso',
         style: TextStyle(
-          color: _subtextColor,
+          color: theme.colorScheme.onSurfaceVariant,
           fontSize: 12,
           fontWeight: FontWeight.w500,
         ),

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class AuthService {
+class ServicoAutenticacao {
   final SupabaseClient _client = Supabase.instance.client;
 
   Future<AuthResponse> registar({

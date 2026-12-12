@@ -5,9 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'notification_service.dart';
-import 'perfil_service.dart';
-import 'score_service.dart';
+import 'servico_notificacoes.dart';
+import 'servico_perfil.dart';
+import 'servico_pontuacoes.dart';
 
 enum MissionDifficulty { bronze, prata, ouro }
 
@@ -60,10 +60,10 @@ class DailyMission {
       );
 }
 
-class DailyMissionManager extends ChangeNotifier {
-  static final DailyMissionManager _instance = DailyMissionManager._internal();
-  factory DailyMissionManager() => _instance;
-  DailyMissionManager._internal();
+class GestorMissoesDiarias extends ChangeNotifier {
+  static final GestorMissoesDiarias _instance = GestorMissoesDiarias._internal();
+  factory GestorMissoesDiarias() => _instance;
+  GestorMissoesDiarias._internal();
 
   List<DailyMission> _missions = [];
   int _streakDays = 1;
@@ -90,7 +90,7 @@ class DailyMissionManager extends ChangeNotifier {
     if (_initialized) return;
 
     try {
-      _highScoreSnapshot = await ScoreService().obterMelhorPontuacao();
+      _highScoreSnapshot = await ServicoPontuacoes().obterMelhorPontuacao();
     } catch (_) {
       _highScoreSnapshot = 0;
     }
@@ -120,7 +120,7 @@ class DailyMissionManager extends ChangeNotifier {
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId != null) {
       try {
-        final perfil = await PerfilService().obterPerfil().timeout(const Duration(seconds: 3));
+        final perfil = await ServicoPerfil().obterPerfil().timeout(const Duration(seconds: 3));
         final supaDate = perfil['dailys_last_date'] as String?;
         final supaStreak = (perfil['dailys_streak'] as num?)?.toInt();
         final supaData = perfil['dailys_data'] as String?;
@@ -189,7 +189,6 @@ class DailyMissionManager extends ChangeNotifier {
     final recorde = max(10, _highScoreSnapshot);
     final rng = Random();
 
-    // 1. Bronze (Fácil)
     final bronzeOptions = [
       DailyMission(
         id: 'b1',
@@ -217,7 +216,6 @@ class DailyMissionManager extends ChangeNotifier {
       ),
     ];
 
-    // 2. Prata (Médio / Habilidade)
     final silverTarget30 = max(10, (recorde * 0.3).round());
     final silverOptions = [
       DailyMission(
@@ -246,7 +244,6 @@ class DailyMissionManager extends ChangeNotifier {
       ),
     ];
 
-    // 3. Ouro (Difícil / Hardcore)
     final goldTarget60 = max(20, (recorde * 0.6).round());
     final goldOptions = [
       DailyMission(
@@ -317,13 +314,11 @@ class DailyMissionManager extends ChangeNotifier {
   }
 
   void _updateNotifications() {
-    NotificationService().scheduleDailyNotifications(
+    ServicoNotificacoes().scheduleDailyNotifications(
       streakDays: _streakDays,
       pendingMissionsCount: pendingCount,
     );
   }
-
-  // --- EVENTOS DO MOTOR GAME (FLAME) ---
 
   void onGameStarted() {
     bool changed = false;
@@ -406,13 +401,11 @@ class DailyMissionManager extends ChangeNotifier {
   }
 
   void onGameOver(int finalScore, int coinsCollected, Duration matchDuration) {
-    bool changed = false;
     for (var m in _missions) {
       if (m.isCompleted) continue;
 
       if (m.id == 's3' && finalScore > 12) {
         m.currentProgress = min(m.targetValue, m.currentProgress + 1);
-        changed = true;
       }
     }
 
@@ -427,7 +420,7 @@ class DailyMissionManager extends ChangeNotifier {
 
   void _checkAllCompletedNotification() {
     if (allCompleted) {
-      NotificationService().cancel20PMNotification();
+      ServicoNotificacoes().cancel20PMNotification();
     }
   }
 
@@ -477,8 +470,7 @@ class DailyMissionManager extends ChangeNotifier {
       totalAwarded += 50;
     }
 
-    // Tenta gravar no Supabase primeiro. Se falhar, não marca como reclamada.
-    await PerfilService().adicionarMoedas(totalAwarded);
+    await ServicoPerfil().adicionarMoedas(totalAwarded);
 
     mission.isClaimed = true;
 

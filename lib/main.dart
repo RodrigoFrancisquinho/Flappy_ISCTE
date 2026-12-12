@@ -4,41 +4,43 @@ import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'config.dart';
-import 'componentes/bird.dart';
+import 'componentes/passaro.dart';
+import 'configuracoes.dart';
+import 'ecras/carteira.dart';
+import 'ecras/classificacoes.dart';
+import 'ecras/definicoes.dart';
+import 'ecras/desafios_diarios.dart';
+import 'ecras/gestao_jogo.dart';
+import 'ecras/gestao_utilizadores.dart';
+import 'ecras/iniciar_sessao.dart';
+import 'ecras/nova_palavra_passe.dart';
+import 'ecras/painel_admin.dart';
+import 'ecras/registo.dart';
+import 'ecras/resumo_carteira.dart';
+import 'ecras/sobre.dart';
 import 'jogo.dart';
-import 'screens/admin.dart';
-import 'screens/admin_game.dart';
-import 'screens/admin_users.dart';
-import 'screens/dailys_bottom_sheet.dart';
-import 'screens/definicoes.dart';
-import 'screens/leaderboard.dart';
-import 'screens/login.dart';
-import 'screens/nova_palavra_passe.dart';
-import 'screens/registo.dart';
-import 'screens/sobre.dart';
-import 'screens/wallet_bottom_sheet.dart';
-import 'screens/wallet_screen.dart';
-import 'services/auth_service.dart';
-import 'services/daily_mission_manager.dart';
-import 'services/notification_service.dart';
-import 'services/perfil_service.dart';
-import 'services/score_service.dart';
+import 'servicos/gestor_missoes_diarias.dart';
+import 'servicos/gestor_tema.dart';
+import 'servicos/servico_autenticacao.dart';
+import 'servicos/servico_notificacoes.dart';
+import 'servicos/servico_perfil.dart';
+import 'servicos/servico_pontuacoes.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(
-    url: SupabaseConfig.url,
-    anonKey: SupabaseConfig.anonKey,
+    url: ConfiguracoesSupabase.url,
+    anonKey: ConfiguracoesSupabase.anonKey,
   );
-  await NotificationService().init();
-  await DailyMissionManager().init();
-  NotificationService().setupRealtimeGlobalNotifications();
-  NotificationService().checkRecentGlobalNotifications();
+  await GestorTema().init();
+  await ServicoNotificacoes().init();
+  await GestorMissoesDiarias().init();
+  ServicoNotificacoes().setupRealtimeGlobalNotifications();
+  ServicoNotificacoes().checkRecentGlobalNotifications();
 
-  NotificationService.onNotificationTapped = (payload) {
+  ServicoNotificacoes.onNotificationTapped = (payload) {
     if (navigatorKey.currentContext != null) {
-      DailysBottomSheet.show(navigatorKey.currentContext!);
+      DesafiosDiarios.show(navigatorKey.currentContext!);
     }
   };
 
@@ -65,11 +67,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         Supabase.instance.client.auth.onAuthStateChange.listen((data) {
       final AuthChangeEvent event = data.event;
       if (event == AuthChangeEvent.passwordRecovery) {
-        // Pequeno atraso para garantir que a UI original (Login) terminou o build
         Future.delayed(const Duration(milliseconds: 200), () {
           if (navigatorKey.currentState?.mounted ?? false) {
             navigatorKey.currentState?.pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const NovaPalavraPasseScreen()),
+              MaterialPageRoute(builder: (_) => const NovaPalavraPasse()),
               (route) => false,
             );
           }
@@ -81,7 +82,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      NotificationService().checkRecentGlobalNotifications();
+      ServicoNotificacoes().checkRecentGlobalNotifications();
     }
   }
 
@@ -96,59 +97,78 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final session = Supabase.instance.client.auth.currentSession;
 
-    return MaterialApp(
-      navigatorKey: navigatorKey,
-      debugShowCheckedModeBanner: false,
-      title: 'Flappy Game',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
-      initialRoute: session == null ? '/login' : '/',
-      onGenerateRoute: (settings) {
-        final currentSession = Supabase.instance.client.auth.currentSession;
-        final name = settings.name;
+    return ListenableBuilder(
+      listenable: GestorTema(),
+      builder: (context, _) {
+        return MaterialApp(
+          navigatorKey: navigatorKey,
+          debugShowCheckedModeBanner: false,
+          title: 'Flappy ISCTE',
+          theme: ThemeData(
+            useMaterial3: true,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFFE11D48),
+              brightness: Brightness.light,
+            ),
+            scaffoldBackgroundColor: const Color(0xFFF8F9FA),
+          ),
+          darkTheme: ThemeData(
+            useMaterial3: true,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFFFB7185),
+              brightness: Brightness.dark,
+              surface: const Color(0xFF1E1E1E),
+            ),
+            scaffoldBackgroundColor: const Color(0xFF121212),
+          ),
+          themeMode: GestorTema().themeMode,
+          initialRoute: session == null ? '/login' : '/',
+          onGenerateRoute: (settings) {
+            final currentSession = Supabase.instance.client.auth.currentSession;
+            final name = settings.name;
 
-        // Guard: Proteger rotas autenticadas
-        if (currentSession == null &&
-            name != '/login' &&
-            name != '/registo' &&
-            name != '/nova-palavra-passe') {
-          return MaterialPageRoute(builder: (_) => const LoginScreen());
-        }
+            if (currentSession == null &&
+                name != '/login' &&
+                name != '/registo' &&
+                name != '/nova-palavra-passe') {
+              return MaterialPageRoute(builder: (_) => const IniciarSessao());
+            }
 
-        switch (name) {
-          case '/':
-            return MaterialPageRoute(
-              builder: (_) => const MyHomePage(title: 'Flappy Game'),
-            );
-          case '/login':
-            return MaterialPageRoute(builder: (_) => const LoginScreen());
-          case '/registo':
-            return MaterialPageRoute(builder: (_) => const RegistoScreen());
-          case '/nova-palavra-passe':
-            return MaterialPageRoute(
-                builder: (_) => const NovaPalavraPasseScreen());
-          case '/game':
-            return MaterialPageRoute(builder: (_) => const GamePage());
-          case '/leaderboard':
-            return MaterialPageRoute(builder: (_) => const LeaderboardPage());
-          case '/wallet':
-            return MaterialPageRoute(builder: (_) => const WalletScreen());
-          case '/definicoes':
-            return MaterialPageRoute(builder: (_) => const DefinicoesPage());
-          case '/sobre':
-            return MaterialPageRoute(builder: (_) => const SobrePage());
-          case '/admin':
-            return MaterialPageRoute(builder: (_) => const AdminPage());
-          case '/admin/users':
-            return MaterialPageRoute(builder: (_) => const AdminUsersPage());
-          case '/admin/game':
-            return MaterialPageRoute(builder: (_) => const AdminGamePage());
-          default:
-            return MaterialPageRoute(
-              builder: (_) => const MyHomePage(title: 'Flappy Game'),
-            );
-        }
+            switch (name) {
+              case '/':
+                return MaterialPageRoute(
+                  builder: (_) => const MyHomePage(title: 'Flappy ISCTE'),
+                );
+              case '/login':
+                return MaterialPageRoute(builder: (_) => const IniciarSessao());
+              case '/registo':
+                return MaterialPageRoute(builder: (_) => const Registo());
+              case '/nova-palavra-passe':
+                return MaterialPageRoute(
+                    builder: (_) => const NovaPalavraPasse());
+              case '/game':
+                return MaterialPageRoute(builder: (_) => const GamePage());
+              case '/leaderboard':
+                return MaterialPageRoute(builder: (_) => const Classificacoes());
+              case '/wallet':
+                return MaterialPageRoute(builder: (_) => const Carteira());
+              case '/definicoes':
+                return MaterialPageRoute(builder: (_) => const Definicoes());
+              case '/sobre':
+                return MaterialPageRoute(builder: (_) => const Sobre());
+              case '/admin':
+                return MaterialPageRoute(builder: (_) => const PainelAdmin());
+              case '/admin/users':
+                return MaterialPageRoute(builder: (_) => const GestaoUtilizadores());
+              case '/admin/game':
+                return MaterialPageRoute(builder: (_) => const GestaoJogo());
+              default:
+                return MaterialPageRoute(
+                  builder: (_) => const MyHomePage(title: 'Flappy ISCTE'),
+                );
+            }
+          },
+        );
       },
     );
   }
@@ -172,12 +192,12 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
     super.initState();
     _carregarPerfil();
-    DailyMissionManager().addListener(_onMissionsChanged);
+    GestorMissoesDiarias().addListener(_onMissionsChanged);
   }
 
   @override
   void dispose() {
-    DailyMissionManager().removeListener(_onMissionsChanged);
+    GestorMissoesDiarias().removeListener(_onMissionsChanged);
     super.dispose();
   }
 
@@ -187,14 +207,14 @@ class _MyHomePageState extends State<MyHomePage> {
 
   Future<void> _carregarPerfil() async {
     try {
-      final perfil = await PerfilService().obterPerfil();
+      final perfil = await ServicoPerfil().obterPerfil();
 
       if (perfil['bloqueado'] == true) {
-        await AuthService().logout();
+        await ServicoAutenticacao().logout();
         if (mounted) {
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(
-              builder: (_) => const LoginScreen(
+              builder: (_) => const IniciarSessao(
                 mensagemInicial: 'Esta conta está bloqueada.',
               ),
             ),
@@ -204,7 +224,7 @@ class _MyHomePageState extends State<MyHomePage> {
         return;
       }
 
-      final recordeSupabase = await ScoreService().obterMelhorPontuacao();
+      final recordeSupabase = await ServicoPontuacoes().obterMelhorPontuacao();
 
       if (mounted) {
         setState(() {
@@ -226,12 +246,12 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _openLeaderboard() {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const LeaderboardPage()),
+      MaterialPageRoute(builder: (_) => const Classificacoes()),
     );
   }
 
   void _openCarteira() {
-    WalletBottomSheet.show(
+    ResumoCarteira.show(
       context,
       initialMoedas: _moedas,
       onMoedasUpdated: (novoSaldo) {
@@ -246,15 +266,17 @@ class _MyHomePageState extends State<MyHomePage> {
 
   Future<void> _openDefinicoes() async {
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const DefinicoesPage()),
+      MaterialPageRoute(builder: (_) => const Definicoes()),
     );
     _carregarPerfil();
   }
 
   void _openAdmin() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -265,39 +287,41 @@ class _MyHomePageState extends State<MyHomePage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Menu de Administração',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF1A1D29),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 16),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.people_outline, color: Color(0xFFE11D48)),
+                leading: Icon(Icons.people_outline,
+                    color: isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48)),
                 title: const Text('Gestão de Utilizadores & Métricas'),
                 subtitle: const Text('Bloquear contas e consultar estatísticas'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(ctx).pop();
                   Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const AdminUsersPage()),
+                    MaterialPageRoute(builder: (_) => const GestaoUtilizadores()),
                   );
                 },
               ),
               const Divider(),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.tune_outlined, color: Color(0xFFE11D48)),
+                leading: Icon(Icons.tune_outlined,
+                    color: isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48)),
                 title: const Text('Administração do Jogo'),
                 subtitle: const Text('Moderar pontuações, física e notificações globais'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(ctx).pop();
                   Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const AdminGamePage()),
+                    MaterialPageRoute(builder: (_) => const GestaoJogo()),
                   );
                 },
               ),
@@ -313,6 +337,9 @@ class _MyHomePageState extends State<MyHomePage> {
     required String label,
     required VoidCallback onTap,
   }) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Expanded(
       child: Material(
         color: Colors.transparent,
@@ -322,30 +349,33 @@ class _MyHomePageState extends State<MyHomePage> {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFFFFF),
+              color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE5E7EB), width: 1.0),
-              boxShadow: const [
+              border: Border.all(
+                color: isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB),
+                width: 1.0,
+              ),
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x0A000000),
+                  color: isDark ? Colors.black26 : const Color(0x0A000000),
                   blurRadius: 8,
-                  offset: Offset(0, 2),
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 34, color: const Color(0xFF6C757D)),
+                Icon(icon, size: 34, color: theme.colorScheme.onSurfaceVariant),
                 const SizedBox(height: 10),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF1A1D29),
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -359,211 +389,275 @@ class _MyHomePageState extends State<MyHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Column(
-            children: [
-              // Topo: Dailys Badge (Esquerda) + Recorde / Admin (Direita)
-              Padding(
-                padding: const EdgeInsets.only(top: 12.0),
-                child: ListenableBuilder(
-                  listenable: DailyMissionManager(),
-                  builder: (context, _) {
-                    final manager = DailyMissionManager();
-                    final completed = manager.completedCount;
-                    final streak = manager.streakDays;
-                    final mult = manager.streakMultiplier;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        // Dailys Pill (Esquerda)
-                        Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: GestureDetector(
-                              onTap: () => DailysBottomSheet.show(context),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFFF1F2),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: const Color(0xFFFDA4AF),
-                                    width: 1.0,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.task_alt_outlined,
-                                      size: 18,
-                                      color: Color(0xFFE11D48),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      'Dailys: $completed/3 • $streak Dias (x${mult.toStringAsFixed(1)})',
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(0xFFE11D48),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF371B24) : const Color(0xFFFFF1F2),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              color: isDark ? const Color(0xFF9F1239) : const Color(0xFFFDA4AF)),
+                        ),
+                        child: Icon(
+                          Icons.flutter_dash,
+                          size: 28,
+                          color: isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Flappy ISCTE',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.onSurface,
                             ),
                           ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Melhor Recorde: $_recorde pts',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  GestureDetector(
+                    onTap: _openCarteira,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB),
                         ),
-                        const SizedBox(width: 8),
+                        boxShadow: [
+                          BoxShadow(
+                            color: isDark ? Colors.black26 : const Color(0x05000000),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.monetization_on_rounded,
+                            color: Colors.amber,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '$_moedas',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 32),
 
-                        // Admin Icon + Badge de Recorde (Direita)
-                        Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+              GestureDetector(
+                onTap: _openGame,
+                child: Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFE11D48), Color(0xFFFB7185)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x25E11D48),
+                        blurRadius: 16,
+                        offset: Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Jogar Agora',
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                          SizedBox(height: 6),
+                          Text(
+                            'Desafia a gravidade e ganha moedas',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.white70,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          size: 32,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              ListenableBuilder(
+                listenable: GestorMissoesDiarias(),
+                builder: (context, _) {
+                  final gestor = GestorMissoesDiarias();
+                  final completed = gestor.completedCount;
+                  final allDone = gestor.allCompleted;
+
+                  return GestureDetector(
+                    onTap: () => DesafiosDiarios.show(context),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: allDone
+                              ? Colors.green.shade500
+                              : (isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB)),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: isDark ? Colors.black26 : const Color(0x05000000),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: allDone
+                                  ? (isDark ? Colors.green.shade900.withOpacity(0.3) : Colors.green.shade50)
+                                  : (isDark ? const Color(0xFF371B24) : const Color(0xFFFFF1F2)),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              allDone ? Icons.check_circle : Icons.task_alt,
+                              color: allDone
+                                  ? Colors.green.shade500
+                                  : (isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48)),
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (_isAdmin) ...[
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.admin_panel_settings_outlined,
-                                      color: Color(0xFF6C757D),
-                                    ),
-                                    onPressed: _openAdmin,
-                                    tooltip: 'Administracao',
+                                Text(
+                                  'Missões Diárias & Streak',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: theme.colorScheme.onSurface,
                                   ),
-                                  const SizedBox(width: 4),
-                                ],
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFFF1F2),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: const Color(0xFFFDA4AF),
-                                      width: 1.0,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.emoji_events_outlined,
-                                        size: 18,
-                                        color: Color(0xFF6C757D),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        'Recorde: $_recorde',
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: Color(0xFF1A1D29),
-                                        ),
-                                      ),
-                                    ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  allDone
+                                      ? 'Todas concluídas! Streak: ${gestor.streakDays} dias'
+                                      : '$completed/3 concluídas • Streak de ${gestor.streakDays} dias',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: allDone
+                                        ? Colors.green.shade500
+                                        : theme.colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-
-              const Spacer(),
-
-              // B. Bloco Central (Título + Botão Principal)
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Flappy ISCTE',
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 34,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.5,
-                      color: Color(0xFF1A1D29),
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  FilledButton(
-                    onPressed: _openGame,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(195, 54),
-                      backgroundColor: const Color(0xFFE11D48),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                          Icon(
+                            Icons.chevron_right,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ],
                       ),
                     ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.play_arrow_rounded,
-                          size: 26,
-                          color: Colors.white,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'JOGAR',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.0,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  );
+                },
               ),
+              const SizedBox(height: 24),
 
-              const Spacer(),
-
-              // C. Faixa Inferior (3 Cartões de Navegação)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 24.0),
-                child: Row(
-                  children: [
+              Row(
+                children: [
+                  _buildNavCard(
+                    icon: Icons.emoji_events_outlined,
+                    label: 'Classificação',
+                    onTap: _openLeaderboard,
+                  ),
+                  const SizedBox(width: 12),
+                  _buildNavCard(
+                    icon: Icons.settings_outlined,
+                    label: 'Definições',
+                    onTap: _openDefinicoes,
+                  ),
+                  if (_isAdmin) ...[
+                    const SizedBox(width: 12),
                     _buildNavCard(
-                      icon: Icons.leaderboard_outlined,
-                      label: 'Classificação',
-                      onTap: _openLeaderboard,
-                    ),
-                    const SizedBox(width: 10),
-                    _buildNavCard(
-                      icon: Icons.account_balance_wallet_outlined,
-                      label: 'Carteira',
-                      onTap: _openCarteira,
-                    ),
-                    const SizedBox(width: 10),
-                    _buildNavCard(
-                      icon: Icons.settings_outlined,
-                      label: 'Definições',
-                      onTap: _openDefinicoes,
+                      icon: Icons.admin_panel_settings_outlined,
+                      label: 'Admin',
+                      onTap: _openAdmin,
                     ),
                   ],
-                ),
+                ],
               ),
             ],
           ),
@@ -586,53 +680,17 @@ class _GamePageState extends State<GamePage> {
   Future<void>? _saveFuture;
   late final FlappyGame _game;
 
-  int _countdown = 0;
-  Timer? _countdownTimer;
-
   @override
   void initState() {
     super.initState();
     _game = FlappyGame(onGameOver: _aoTerminarJogo);
-    _carregarConfiguracoesJogo();
+    _carregandoConfiguracoesJogo();
   }
 
   @override
   void dispose() {
-    _countdownTimer?.cancel();
     _game.pararMusicaFundo();
     super.dispose();
-  }
-
-  void _pausarJogo() {
-    _countdownTimer?.cancel();
-    setState(() {
-      _countdown = 0;
-    });
-    _game.pausarJogo();
-  }
-
-  void _iniciarContagemEContinuar() {
-    _game.isPausedNotifier.value = false;
-    _countdownTimer?.cancel();
-    setState(() {
-      _countdown = 3;
-    });
-
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      setState(() {
-        if (_countdown > 1) {
-          _countdown--;
-        } else {
-          _countdown = 0;
-          timer.cancel();
-          _game.retomarJogo();
-        }
-      });
-    });
   }
 
   Future<void> _alternarSom() async {
@@ -641,18 +699,16 @@ class _GamePageState extends State<GamePage> {
       FlappyGame.somAtivo = novoValor;
     });
     try {
-      await PerfilService().atualizarSom(novoValor);
+      await ServicoPerfil().atualizarSom(novoValor);
     } catch (_) {}
   }
 
-  Future<void> _carregarConfiguracoesJogo() async {
+  Future<void> _carregandoConfiguracoesJogo() async {
     try {
-      final perfil = await PerfilService().obterPerfil();
+      final perfil = await ServicoPerfil().obterPerfil();
       FlappyGame.somAtivo = (perfil['som_ativo'] as bool?) ?? true;
-    } catch (_) {}
 
-    try {
-      final config = await ScoreService().obterConfiguracaoJogo();
+      final config = await ServicoPontuacoes().obterConfiguracaoJogo();
       final boost = (config['boost_moedas'] as num?)?.toInt();
       final vidas = (config['vidas_extra'] as num?)?.toInt();
       final grav = (config['gravidade'] as num?)?.toDouble();
@@ -670,15 +726,14 @@ class _GamePageState extends State<GamePage> {
       }
 
       if (grav != null && grav > 0) {
-        Bird.gravity = grav;
+        Passaro.gravity = grav;
       } else {
-        Bird.gravity = 1200.0;
+        Passaro.gravity = 1200.0;
       }
     } catch (_) {
-      // Usa os valores padrão em caso de falha na leitura ou rede indisponível
       FlappyGame.boostMoedas = 1;
       FlappyGame.maxVidasExtra = 0;
-      Bird.gravity = 1200.0;
+      Passaro.gravity = 1200.0;
     } finally {
       if (mounted) {
         setState(() {
@@ -697,7 +752,7 @@ class _GamePageState extends State<GamePage> {
   Future<void> _guardarResultadoPartida(int score, int coins) async {
     if (score > 0) {
       try {
-        await ScoreService().guardarPontuacao(score);
+        await ServicoPontuacoes().guardarPontuacao(score);
       } catch (_) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -711,9 +766,9 @@ class _GamePageState extends State<GamePage> {
 
     if (coins > 0) {
       try {
-        await PerfilService().adicionarMoedas(coins);
+        await ServicoPerfil().adicionarMoedas(coins);
       } catch (e) {
-        print('ERRO SUPABASE MOEDAS: $e');
+        debugPrint('ERRO SUPABASE MOEDAS: $e');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -743,7 +798,7 @@ class _GamePageState extends State<GamePage> {
       );
     }
 
-    return PopScope( // UI do Jogo
+    return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
@@ -786,28 +841,19 @@ class _GamePageState extends State<GamePage> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.favorite, color: Colors.redAccent, size: 18), // coração
+                                      const Icon(Icons.favorite, color: Colors.redAccent, size: 18),
                                       const SizedBox(width: 4),
                                       Text(
                                         '$vidas',
-                                        style: const TextStyle( // número de vidas restantes
+                                        style: const TextStyle(
                                           color: Colors.white,
                                           fontWeight: FontWeight.bold,
-                                          fontSize: 15,
+                                          fontSize: 14,
                                         ),
                                       ),
-                                      if (invencivel > 0) ...[ // se levar dano o pássaro fica invencível, e aparece o tempo de invencibilidade
-                                        const SizedBox(width: 8),
-                                        const Icon(Icons.security, color: Colors.lightBlueAccent, size: 18),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          '${invencivel.toStringAsFixed(1)}s',
-                                          style: const TextStyle(
-                                            color: Colors.lightBlueAccent,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13,
-                                          ),
-                                        ),
+                                      if (invencivel > 0) ...[
+                                        const SizedBox(width: 6),
+                                        const Icon(Icons.shield, color: Colors.amber, size: 16),
                                       ],
                                     ],
                                   ),
@@ -821,73 +867,20 @@ class _GamePageState extends State<GamePage> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container( // SCOREBOARD DO JOGO, Pontos e Moedas
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(12),
+                        IconButton(
+                          icon: Icon(
+                            FlappyGame.somAtivo ? Icons.volume_up : Icons.volume_off,
+                            color: Colors.white,
+                            size: 24,
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.star, color: Colors.amber, size: 20), // icon pontos
-                              const SizedBox(width: 6),
-                              ValueListenableBuilder<int>(
-                                valueListenable: _game.scoreNotifier,
-                                builder: (context, score, _) {
-                                  return Text(
-                                    '$score pts',
-                                    style: const TextStyle( // pontos
-                                      color: Colors.amber,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 18,
-                                    ),
-                                  );
-                                },
-                              ),
-                              const SizedBox(width: 12),
-                              const Icon(Icons.monetization_on, color: Colors.amber, size: 20), // icon moedas
-                              const SizedBox(width: 6),
-                              ValueListenableBuilder<int>(
-                                valueListenable: _game.coinsNotifier,
-                                builder: (context, coins, _) {
-                                  return Text( // moedas
-                                    '$coins',
-                                    style: const TextStyle(
-                                      color: Colors.amber,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 18,
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
+                          onPressed: _alternarSom,
+                          tooltip: 'Som',
                         ),
-                        const SizedBox(width: 8),
-                        ValueListenableBuilder<bool>(
-                          valueListenable: _game.isPausedNotifier,
-                          builder: (context, isPaused, _) {
-                            return Container(
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.4),
-                                shape: BoxShape.circle,
-                              ),
-                              child: IconButton(
-                                icon: Icon(
-                                  isPaused
-                                      ? Icons.play_arrow_rounded
-                                      : Icons.pause_rounded,
-                                  color: Colors.white,
-                                  size: 24,
-                                ),
-                                onPressed: isPaused
-                                    ? _iniciarContagemEContinuar
-                                    : _pausarJogo,
-                                tooltip: isPaused ? 'Continuar' : 'Pausar',
-                              ),
-                            );
-                          },
+                        const SizedBox(width: 4),
+                        IconButton(
+                          icon: const Icon(Icons.pause_circle_outline, color: Colors.white, size: 28),
+                          onPressed: () => _game.alternarPausa(),
+                          tooltip: 'Pausar',
                         ),
                       ],
                     ),
@@ -895,115 +888,101 @@ class _GamePageState extends State<GamePage> {
                 ),
               ),
             ),
-
-            // Overlay de Pausa
+            ValueListenableBuilder<int>(
+              valueListenable: _game.scoreNotifier,
+              builder: (context, score, _) {
+                return Positioned(
+                  top: 70,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Text(
+                      '$score',
+                      style: const TextStyle(
+                        fontSize: 42,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black54,
+                            offset: Offset(0, 3),
+                            blurRadius: 6,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
             ValueListenableBuilder<bool>(
               valueListenable: _game.isPausedNotifier,
               builder: (context, isPaused, _) {
                 if (!isPaused) return const SizedBox.shrink();
                 return Container(
-                  color: Colors.black.withValues(alpha: 0.75),
+                  color: Colors.black.withValues(alpha: 0.65),
                   child: Center(
                     child: Container(
-                      width: 300,
+                      margin: const EdgeInsets.symmetric(horizontal: 32),
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(20),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x33000000),
-                            blurRadius: 16,
-                            offset: Offset(0, 4),
-                          ),
-                        ],
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
-                            Icons.pause_circle_filled_rounded,
-                            size: 56,
-                            color: Color(0xFFE11D48),
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Jogo Pausado',
+                          Text(
+                            'Jogo Em Pausa',
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF1A1D29),
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
-                          const SizedBox(height: 24),
-                          // Continuar (com contagem decrescente de 3 segundos)
-                          FilledButton.icon(
-                            onPressed: _iniciarContagemEContinuar,
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(double.infinity, 48),
-                              backgroundColor: const Color(0xFFE11D48),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                          const SizedBox(height: 20),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed: () => _game.retomarJogo(),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFE11D48),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(vertical: 12),
                               ),
-                            ),
-                            icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                            label: const Text(
-                              'Continuar',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              icon: const Icon(Icons.play_arrow_rounded),
+                              label: const Text('Retomar'),
                             ),
                           ),
                           const SizedBox(height: 10),
-                          // Alternar som
-                          OutlinedButton.icon(
-                            onPressed: _alternarSom,
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(double.infinity, 48),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                _game.retomarJogo();
+                                _game.reset();
+                              },
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                                padding: const EdgeInsets.symmetric(vertical: 12),
                               ),
-                            ),
-                            icon: Icon(
-                              FlappyGame.somAtivo
-                                  ? Icons.volume_up_rounded
-                                  : Icons.volume_off_rounded,
-                              size: 20,
-                            ),
-                            label: Text(
-                              FlappyGame.somAtivo
-                                  ? 'Som: Ativado'
-                                  : 'Som: Desativado',
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Reiniciar'),
                             ),
                           ),
                           const SizedBox(height: 10),
-                          // Sair do jogo
-                          OutlinedButton.icon(
-                            onPressed: () {
-                              _countdownTimer?.cancel();
-                              _game.retomarJogo();
-                              _voltarParaMenu();
-                            },
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(double.infinity, 48),
-                              foregroundColor: Colors.red,
-                              side: const BorderSide(color: Colors.red),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: TextButton.icon(
+                              onPressed: () {
+                                _game.retomarJogo();
+                                Navigator.of(context).pop();
+                              },
+                              style: TextButton.styleFrom(
+                                foregroundColor: Colors.red,
                               ),
-                            ),
-                            icon: const Icon(Icons.exit_to_app_rounded, size: 20),
-                            label: const Text(
-                              'Sair do Jogo',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              icon: const Icon(Icons.exit_to_app_rounded),
+                              label: const Text('Sair para o Menu'),
                             ),
                           ),
                         ],
@@ -1013,39 +992,6 @@ class _GamePageState extends State<GamePage> {
                 );
               },
             ),
-
-            // Overlay de Contagem Decrescente (3... 2... 1...) ao Retomar
-            if (_countdown > 0)
-              Container(
-                color: Colors.black.withValues(alpha: 0.5),
-                child: Center(
-                  child: Container(
-                    width: 140,
-                    height: 140,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFE11D48),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Color(0x40000000),
-                          blurRadius: 16,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Text(
-                        '$_countdown',
-                        style: const TextStyle(
-                          fontSize: 64,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ),

@@ -1,27 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config.dart';
-import '../services/score_service.dart';
+import '../configuracoes.dart';
+import '../servicos/servico_pontuacoes.dart';
 
-class LeaderboardPage extends StatefulWidget {
-  const LeaderboardPage({super.key});
+class Classificacoes extends StatefulWidget {
+  const Classificacoes({super.key});
 
   @override
-  State<LeaderboardPage> createState() => _LeaderboardPageState();
+  State<Classificacoes> createState() => _ClassificacoesState();
 }
 
-class _LeaderboardPageState extends State<LeaderboardPage> {
-  final _scoreService = ScoreService();
+class _ClassificacoesState extends State<Classificacoes> {
+  final _servicoPontuacoes = ServicoPontuacoes();
   final String? _currentUserId = Supabase.instance.client.auth.currentUser?.id;
 
   bool _carregando = true;
   String? _mensagemErro;
   List<Map<String, dynamic>> _classificacao = [];
 
-  static const _bgColor = Color(0xFFF8F9FA);
-  static const _textColor = Color(0xFF1A1D29);
-  static const _subtextColor = Color(0xFF6C757D);
   static const _pinkBg = Color(0xFFFFF1F2);
   static const _pinkBorder = Color(0xFFFDA4AF);
   static const _pinkAccent = Color(0xFFE11D48);
@@ -39,7 +36,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     });
 
     try {
-      final dados = await _scoreService.obterClassificacao().timeout(
+      final dados = await _servicoPontuacoes.obterClassificacao().timeout(
         const Duration(seconds: 4),
       );
       if (mounted) {
@@ -61,23 +58,28 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: _bgColor,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.colorScheme.surface,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title: Text(
           'Classificação',
           style: TextStyle(
-            color: _textColor,
+            color: theme.colorScheme.onSurface,
             fontWeight: FontWeight.bold,
           ),
         ),
-        iconTheme: const IconThemeData(color: _textColor),
+        iconTheme: IconThemeData(color: theme.colorScheme.onSurface),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1.0),
-          child: Container(color: Colors.grey.shade200, height: 1.0),
+          child: Container(
+              color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+              height: 1.0),
         ),
       ),
       body: _buildBody(),
@@ -85,6 +87,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   }
 
   Widget _buildBody() {
+    final theme = Theme.of(context);
+
     if (_carregando) {
       return const Center(
         child: CircularProgressIndicator(
@@ -123,8 +127,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               ElevatedButton.icon(
                 onPressed: _carregarClassificacao,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: _textColor,
+                  backgroundColor: theme.colorScheme.surface,
+                  foregroundColor: theme.colorScheme.onSurface,
                   elevation: 1,
                   side: BorderSide(color: Colors.grey.shade300),
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -141,20 +145,20 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     if (_classificacao.isEmpty) {
       return RefreshIndicator(
         color: _pinkAccent,
-        backgroundColor: Colors.white,
+        backgroundColor: theme.colorScheme.surface,
         onRefresh: _carregarClassificacao,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(height: 120),
+          children: [
+            const SizedBox(height: 120),
             Center(
               child: Column(
                 children: [
-                  Icon(Icons.emoji_events_outlined, size: 64, color: Colors.grey),
-                  SizedBox(height: 16),
+                  const Icon(Icons.emoji_events_outlined, size: 64, color: Colors.grey),
+                  const SizedBox(height: 16),
                   Text(
                     'Nenhuma pontuação registada ainda.',
-                    style: TextStyle(fontSize: 16, color: _subtextColor),
+                    style: TextStyle(fontSize: 16, color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -169,32 +173,29 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
 
     return RefreshIndicator(
       color: _pinkAccent,
-      backgroundColor: Colors.white,
+      backgroundColor: theme.colorScheme.surface,
       onRefresh: _carregarClassificacao,
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 20.0),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          // Pódio Top 3
           if (top3.isNotEmpty) _buildPodium(top3),
           const SizedBox(height: 20.0),
-
-          // Lista de restantes jogadores
           if (rest.isNotEmpty) ...[
-            const Padding(
-              padding: EdgeInsets.only(left: 4.0, bottom: 12.0),
+            Padding(
+              padding: const EdgeInsets.only(left: 4.0, bottom: 12.0),
               child: Text(
                 'TODOS OS JOGADORES',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: _subtextColor,
+                  color: theme.colorScheme.onSurfaceVariant,
                   letterSpacing: 0.5,
                 ),
               ),
             ),
             ...rest.asMap().entries.map((entry) {
-              final index = entry.key + 4; // Posição real (#4, #5, ...)
+              final index = entry.key + 4;
               final item = entry.value;
               return _buildListItem(item, index);
             }),
@@ -205,6 +206,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   }
 
   Widget _buildPodium(List<Map<String, dynamic>> top3) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     Map<String, dynamic>? first = top3.isNotEmpty ? top3[0] : null;
     Map<String, dynamic>? second = top3.length > 1 ? top3[1] : null;
     Map<String, dynamic>? third = top3.length > 2 ? top3[2] : null;
@@ -212,14 +215,14 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 20.0, horizontal: 12.0),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: const [
+        border: Border.all(color: isDark ? Colors.grey.shade800 : Colors.grey.shade200),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x0B000000),
+            color: isDark ? Colors.black26 : const Color(0x0B000000),
             blurRadius: 10,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -253,6 +256,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     String badgeText,
     double cardHeight,
   ) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final userId = item['user_id'] as String?;
     final username = item['username'] as String? ?? 'Anónimo';
     final imagemPerfil = item['imagem_perfil'] as String?;
@@ -262,10 +267,14 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     return Container(
       padding: const EdgeInsets.all(10.0),
       decoration: BoxDecoration(
-        color: isCurrentUser ? _pinkBg : Colors.grey.shade50,
+        color: isCurrentUser
+            ? (isDark ? const Color(0xFF371B24) : _pinkBg)
+            : (isDark ? Colors.grey.shade900 : Colors.grey.shade50),
         borderRadius: BorderRadius.circular(12.0),
         border: Border.all(
-          color: isCurrentUser ? _pinkBorder : (rank == 1 ? const Color(0xFFFDE68A) : Colors.grey.shade200),
+          color: isCurrentUser
+              ? (isDark ? const Color(0xFF9F1239) : _pinkBorder)
+              : (rank == 1 ? const Color(0xFFFDE68A) : (isDark ? Colors.grey.shade800 : Colors.grey.shade200)),
           width: isCurrentUser ? 1.5 : 1.0,
         ),
       ),
@@ -298,7 +307,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                     decoration: BoxDecoration(
-                      color: _pinkAccent,
+                      color: isDark ? const Color(0xFFFB7185) : _pinkAccent,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Text(
@@ -322,7 +331,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: isCurrentUser ? FontWeight.bold : FontWeight.w600,
-              color: _textColor,
+              color: theme.colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 4),
@@ -331,7 +340,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
-              color: isCurrentUser ? _pinkAccent : medalColor,
+              color: isCurrentUser ? (isDark ? const Color(0xFFFB7185) : _pinkAccent) : medalColor,
             ),
           ),
         ],
@@ -340,6 +349,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   }
 
   Widget _buildListItem(Map<String, dynamic> item, int rank) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final userId = item['user_id'] as String?;
     final username = item['username'] as String? ?? 'Anónimo';
     final imagemPerfil = item['imagem_perfil'] as String?;
@@ -349,17 +360,21 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8.0),
       decoration: BoxDecoration(
-        color: isCurrentUser ? _pinkBg : Colors.white,
+        color: isCurrentUser
+            ? (isDark ? const Color(0xFF371B24) : _pinkBg)
+            : theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(12.0),
         border: Border.all(
-          color: isCurrentUser ? _pinkBorder : Colors.grey.shade200,
+          color: isCurrentUser
+              ? (isDark ? const Color(0xFF9F1239) : _pinkBorder)
+              : (isDark ? Colors.grey.shade800 : Colors.grey.shade200),
           width: isCurrentUser ? 1.5 : 1.0,
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x05000000),
+            color: isDark ? Colors.black26 : const Color(0x05000000),
             blurRadius: 4,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -375,7 +390,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                 style: TextStyle(
                   fontWeight: isCurrentUser ? FontWeight.bold : FontWeight.w600,
                   fontSize: 14,
-                  color: isCurrentUser ? _pinkAccent : _subtextColor,
+                  color: isCurrentUser
+                      ? (isDark ? const Color(0xFFFB7185) : _pinkAccent)
+                      : theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -391,7 +408,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontWeight: isCurrentUser ? FontWeight.bold : FontWeight.w500,
-                  color: _textColor,
+                  color: theme.colorScheme.onSurface,
                   fontSize: 15,
                 ),
               ),
@@ -401,7 +418,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: _pinkAccent,
+                  color: isDark ? const Color(0xFFFB7185) : _pinkAccent,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Text(
@@ -421,7 +438,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.bold,
-            color: isCurrentUser ? _pinkAccent : _textColor,
+            color: isCurrentUser
+                ? (isDark ? const Color(0xFFFB7185) : _pinkAccent)
+                : theme.colorScheme.onSurface,
           ),
         ),
       ),
@@ -436,11 +455,11 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://'))) {
       return CircleAvatar(
         radius: radius,
-        backgroundColor: Colors.grey.shade200,
+        backgroundColor: Colors.grey.shade300,
         child: Icon(
           Icons.person,
           size: radius * 1.2,
-          color: Colors.grey.shade600,
+          color: Colors.grey.shade700,
         ),
       );
     }
@@ -448,13 +467,13 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     final sessionToken =
         Supabase.instance.client.auth.currentSession?.accessToken;
     final headers = <String, String>{
-      'apikey': SupabaseConfig.anonKey,
+      'apikey': ConfiguracoesSupabase.anonKey,
       if (sessionToken != null) 'Authorization': 'Bearer $sessionToken',
     };
 
     return CircleAvatar(
       radius: radius,
-      backgroundColor: Colors.grey.shade200,
+      backgroundColor: Colors.grey.shade300,
       foregroundImage: NetworkImage(
         cleanUrl,
         headers: headers,
@@ -463,7 +482,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
       child: Icon(
         Icons.person,
         size: radius * 1.2,
-        color: Colors.grey.shade600,
+        color: Colors.grey.shade700,
       ),
     );
   }

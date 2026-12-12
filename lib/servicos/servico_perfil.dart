@@ -1,8 +1,9 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class PerfilService {
+class ServicoPerfil {
   final SupabaseClient _client = Supabase.instance.client;
 
   String? get currentUserId => _client.auth.currentUser?.id;
@@ -41,7 +42,7 @@ class PerfilService {
 
       return novoSaldo;
     } catch (e) {
-      print('ERRO SUPABASE MOEDAS (Service): $e');
+      debugPrint('ERRO SUPABASE MOEDAS (Service): $e');
       rethrow;
     }
   }
