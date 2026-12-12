@@ -583,7 +583,7 @@ class _MyHomePageState extends State<MyHomePage> {
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
                               color: allDone
-                                  ? (isDark ? Colors.green.shade900.withOpacity(0.3) : Colors.green.shade50)
+                                  ? (isDark ? Colors.green.shade900.withValues(alpha: 0.3) : Colors.green.shade50)
                                   : (isDark ? const Color(0xFF371B24) : const Color(0xFFFFF1F2)),
                               borderRadius: BorderRadius.circular(12),
                             ),
