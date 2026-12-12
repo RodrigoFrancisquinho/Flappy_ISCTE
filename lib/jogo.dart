@@ -25,7 +25,7 @@ class LevelConfig {
   final String name;
   final int minScore; // score needed to enter this level
   final double pipeSpeed; // px / second
-  final double gapHeight; // px between top and bottom pipe
+  final double gapHeight; // px between top and bottom Tubo
   final Color background;
 }
 
@@ -169,7 +169,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   @override
   Future<void> onLoad() async {
     try {
-      await FlameAudio.audioCache.loadAll(['Coin.mp3', 'Fly.mp3']);
+      await FlameAudio.audioCache.loadAll(['Moeda.mp3', 'Fly.mp3']);
     } catch (_) {}
 
     passaro = Passaro();
@@ -298,7 +298,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   void tocarSomMoeda() {
     if (!somAtivo) return;
     try {
-      FlameAudio.play('Coin.mp3');
+      FlameAudio.play('Moeda.mp3');
     } catch (_) {}
   }
 
