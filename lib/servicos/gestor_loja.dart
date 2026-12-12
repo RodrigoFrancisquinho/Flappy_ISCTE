@@ -189,41 +189,45 @@ class GestorLoja extends ChangeNotifier {
     if (_initialized && _loadedUserId == activeUser) return;
     _loadedUserId = activeUser;
 
+    _desbloqueados = {'bird'};
+    _equipadoId = 'bird';
+
     final prefs = await SharedPreferences.getInstance();
     final unlockedList = prefs.getStringList(_prefKey('loja_desbloqueados'));
     final equipped = prefs.getString(_prefKey('loja_equipado'));
 
     if (unlockedList != null && unlockedList.isNotEmpty) {
-      _desbloqueados = unlockedList.toSet();
-    } else {
-      _desbloqueados = {'bird'};
+      _desbloqueados.addAll(unlockedList);
     }
 
     if (equipped != null && _desbloqueados.contains(equipped)) {
       _equipadoId = equipped;
-    } else {
-      _equipadoId = 'bird';
     }
 
     try {
       final perfil = await ServicoPerfil()
           .obterPerfil()
           .timeout(const Duration(seconds: 3));
-      if (perfil.containsKey('skins_desbloqueadas') &&
-          perfil['skins_desbloqueadas'] != null) {
-        final List remoteUnlocked =
-            jsonDecode(perfil['skins_desbloqueadas'] as String);
-        _desbloqueados.addAll(remoteUnlocked.cast<String>());
+      
+      final supaUnlocked = perfil['passaros_desbloqueados'] ?? perfil['skins_desbloqueadas'];
+      if (supaUnlocked != null) {
+        if (supaUnlocked is String && supaUnlocked.isNotEmpty) {
+          final List remoteUnlocked = jsonDecode(supaUnlocked);
+          _desbloqueados.addAll(remoteUnlocked.cast<String>());
+        } else if (supaUnlocked is List) {
+          _desbloqueados.addAll(supaUnlocked.cast<String>());
+        }
       }
-      if (perfil.containsKey('skin_equipada') &&
-          perfil['skin_equipada'] != null) {
-        final remoteEquipped = perfil['skin_equipada'] as String;
-        if (_desbloqueados.contains(remoteEquipped)) {
-          _equipadoId = remoteEquipped;
+
+      final supaEquipped = perfil['passaro_equipado'] ?? perfil['skin_equipada'];
+      if (supaEquipped != null && supaEquipped is String && supaEquipped.isNotEmpty) {
+        if (_desbloqueados.contains(supaEquipped)) {
+          _equipadoId = supaEquipped;
         }
       }
     } catch (_) {}
 
+    _desbloqueados.add('bird');
     _initialized = true;
     notifyListeners();
   }
@@ -237,12 +241,17 @@ class GestorLoja extends ChangeNotifier {
     try {
       final userId = Supabase.instance.client.auth.currentUser?.id;
       if (userId != null) {
-        await Supabase.instance.client.from('perfis').update({
+        final dataToUpdate = {
+          'passaros_desbloqueados': jsonEncode(_desbloqueados.toList()),
+          'passaro_equipado': _equipadoId,
           'skins_desbloqueadas': jsonEncode(_desbloqueados.toList()),
           'skin_equipada': _equipadoId,
-        }).eq('id', userId);
+        };
+        await Supabase.instance.client.from('perfis').update(dataToUpdate).eq('id', userId);
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Erro ao sincronizar loja com Supabase: $e');
+    }
   }
 
   bool estaDesbloqueado(String id) => _desbloqueados.contains(id);
@@ -260,7 +269,7 @@ class GestorLoja extends ChangeNotifier {
     if (saldoAtual < passaro.preco) return false;
 
     try {
-      await ServicoPerfil().adicionarMoedas(-passaro.preco);
+      await ServicoPerfil().descontarMoedas(passaro.preco);
       _desbloqueados.add(passaro.id);
       _equipadoId = passaro.id;
       await _saveState();

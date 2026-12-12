@@ -14,13 +14,49 @@ class ServicoPerfil {
       throw const AuthException('Utilizador não autenticado.');
     }
 
-    final response = await _client
-        .from('perfis')
-        .select('username, imagem_perfil, som_ativo, is_admin, moedas')
-        .eq('id', userId)
-        .single();
+    try {
+      final response = await _client
+          .from('perfis')
+          .select('username, imagem_perfil, som_ativo, is_admin, moedas, passaros_desbloqueados, passaro_equipado')
+          .eq('id', userId)
+          .single();
+      return response;
+    } catch (_) {
+      // Fallback caso as colunas novas ainda não existam na BD
+      final response = await _client
+          .from('perfis')
+          .select('username, imagem_perfil, som_ativo, is_admin, moedas')
+          .eq('id', userId)
+          .single();
+      return response;
+    }
+  }
 
-    return response;
+  Future<int> descontarMoedas(int valor) async {
+    if (valor <= 0) return 0;
+
+    final userId = currentUserId;
+    if (userId == null) {
+      throw const AuthException('Utilizador não autenticado.');
+    }
+
+    try {
+      final perfil = await obterPerfil();
+      final saldoAtual = (perfil['moedas'] as num?)?.toInt() ?? 0;
+      if (saldoAtual < valor) {
+        throw const AuthException('Saldo insuficiente.');
+      }
+      final novoSaldo = saldoAtual - valor;
+
+      await _client.from('perfis').update({
+        'moedas': novoSaldo,
+      }).eq('id', userId);
+
+      return novoSaldo;
+    } catch (e) {
+      debugPrint('ERRO SUPABASE DESCONTAR MOEDAS (Service): $e');
+      rethrow;
+    }
   }
 
   Future<int> adicionarMoedas(int moedasApanhadas) async {
