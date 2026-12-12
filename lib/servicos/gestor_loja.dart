@@ -209,7 +209,7 @@ class GestorLoja extends ChangeNotifier {
           .obterPerfil()
           .timeout(const Duration(seconds: 3));
       
-      final supaUnlocked = perfil['passaros_desbloqueados'] ?? perfil['skins_desbloqueadas'];
+      final supaUnlocked = perfil['passaros_desbloqueados'];
       if (supaUnlocked != null) {
         if (supaUnlocked is String && supaUnlocked.isNotEmpty) {
           final List remoteUnlocked = jsonDecode(supaUnlocked);
@@ -219,7 +219,7 @@ class GestorLoja extends ChangeNotifier {
         }
       }
 
-      final supaEquipped = perfil['passaro_equipado'] ?? perfil['skin_equipada'];
+      final supaEquipped = perfil['passaro_equipado'];
       if (supaEquipped != null && supaEquipped is String && supaEquipped.isNotEmpty) {
         if (_desbloqueados.contains(supaEquipped)) {
           _equipadoId = supaEquipped;
@@ -244,8 +244,6 @@ class GestorLoja extends ChangeNotifier {
         final dataToUpdate = {
           'passaros_desbloqueados': jsonEncode(_desbloqueados.toList()),
           'passaro_equipado': _equipadoId,
-          'skins_desbloqueadas': jsonEncode(_desbloqueados.toList()),
-          'skin_equipada': _equipadoId,
         };
         await Supabase.instance.client.from('perfis').update(dataToUpdate).eq('id', userId);
       }
