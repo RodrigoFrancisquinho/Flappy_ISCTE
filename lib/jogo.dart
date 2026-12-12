@@ -7,6 +7,7 @@ import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'componentes/coracao.dart';
 import 'componentes/moeda.dart';
 import 'componentes/passaro.dart';
 import 'componentes/tubo.dart';
@@ -211,6 +212,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     if (paused) resumeEngine();
     children.whereType<Tubo>().toList().forEach((p) => p.removeFromParent());
     children.whereType<Moeda>().toList().forEach((c) => c.removeFromParent());
+    children.whereType<Coracao>().toList().forEach((c) => c.removeFromParent());
     passaro.reset(Vector2(size.x * 0.25, size.y / 2));
     score = 0;
     coins = 0;
@@ -235,6 +237,10 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     final gapCenterY = topHeight + (gapHeight / 2);
     final coinX = size.x + (pipeWidth / 2);
 
+    final PositionComponent item = (_rng.nextDouble() < 0.05)
+        ? Coracao(position: Vector2(coinX, gapCenterY))
+        : Moeda(position: Vector2(coinX, gapCenterY));
+
     addAll([
       Tubo(
         position: Vector2(size.x, 0),
@@ -245,9 +251,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
         position: Vector2(size.x, bottomY),
         size: Vector2(pipeWidth, size.y - bottomY),
       ),
-      Moeda(
-        position: Vector2(coinX, gapCenterY),
-      ),
+      item,
     ]);
   }
 
@@ -281,6 +285,15 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     tocarSomMoeda();
   }
 
+  /// Incrementa a vida do jogador ao apanhar um coração
+  void coletarCoracao() {
+    vidasRestantes++;
+    _bannerTimeLeft = 1.0;
+    messageText.text = '+1 Vida!';
+    _notifyState();
+    tocarSomVidaExtra();
+  }
+
   /// Processa o dano ao embater contra obstáculos ou limites
   void receberDano() {
     if (isGameOver || isInvencivel) return;
@@ -298,6 +311,14 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
 
   /// Reproduz o efeito sonoro ao recolher uma moeda
   void tocarSomMoeda() {
+    if (!somAtivo) return;
+    try {
+      FlameAudio.play('Moeda.mp3');
+    } catch (_) {}
+  }
+
+  /// Reproduz o efeito sonoro ao recolher um coração de vida extra
+  void tocarSomVidaExtra() {
     if (!somAtivo) return;
     try {
       FlameAudio.play('Moeda.mp3');

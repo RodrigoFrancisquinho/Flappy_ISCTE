@@ -358,10 +358,10 @@ class _MyHomePageState extends State<MyHomePage> {
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
+            padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB),
                 width: 1.0,
@@ -377,15 +377,15 @@ class _MyHomePageState extends State<MyHomePage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 34, color: theme.colorScheme.onSurfaceVariant),
-                const SizedBox(height: 10),
+                Icon(icon, size: 36, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(height: 12),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     label,
                     style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
                       color: theme.colorScheme.onSurface,
                     ),
                   ),
@@ -647,33 +647,42 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
               const SizedBox(height: 24),
 
-              Row(
+              Column(
                 children: [
-                  _buildNavCard(
-                    icon: Icons.emoji_events_outlined,
-                    label: 'Classificação',
-                    onTap: _openLeaderboard,
+                  Row(
+                    children: [
+                      _buildNavCard(
+                        icon: Icons.emoji_events_outlined,
+                        label: 'Classificação',
+                        onTap: _openLeaderboard,
+                      ),
+                      const SizedBox(width: 14),
+                      _buildNavCard(
+                        icon: Icons.storefront_outlined,
+                        label: 'Loja',
+                        onTap: _openLoja,
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  _buildNavCard(
-                    icon: Icons.storefront_outlined,
-                    label: 'Loja',
-                    onTap: _openLoja,
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      _buildNavCard(
+                        icon: Icons.settings_outlined,
+                        label: 'Definições',
+                        onTap: _openDefinicoes,
+                      ),
+                      const SizedBox(width: 14),
+                      if (_isAdmin)
+                        _buildNavCard(
+                          icon: Icons.admin_panel_settings_outlined,
+                          label: 'Admin',
+                          onTap: _openAdmin,
+                        )
+                      else
+                        const Expanded(child: SizedBox.shrink()),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  _buildNavCard(
-                    icon: Icons.settings_outlined,
-                    label: 'Definições',
-                    onTap: _openDefinicoes,
-                  ),
-                  if (_isAdmin) ...[
-                    const SizedBox(width: 12),
-                    _buildNavCard(
-                      icon: Icons.admin_panel_settings_outlined,
-                      label: 'Admin',
-                      onTap: _openAdmin,
-                    ),
-                  ],
                 ],
               ),
             ],
