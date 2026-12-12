@@ -70,6 +70,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
   bool _wasStreakReset = false;
   bool _initialized = false;
   int _highScoreSnapshot = 0;
+  String? _loadedUserId;
 
   List<DailyMission> get missions => List.unmodifiable(_missions);
   int get streakDays => _streakDays;
@@ -86,8 +87,21 @@ class GestorMissoesDiarias extends ChangeNotifier {
     return 1.0;
   }
 
+  String get _currentUserId {
+    try {
+      return Supabase.instance.client.auth.currentUser?.id ?? 'anon';
+    } catch (_) {
+      return 'anon';
+    }
+  }
+
+  String _prefKey(String key) => '${_currentUserId}_$key';
+
   Future<void> init() async {
-    if (_initialized) return;
+    final activeUser = _currentUserId;
+    if (_initialized && _loadedUserId == activeUser) return;
+
+    _loadedUserId = activeUser;
 
     try {
       _highScoreSnapshot = await ServicoPontuacoes().obterMelhorPontuacao();
@@ -112,12 +126,16 @@ class GestorMissoesDiarias extends ChangeNotifier {
   Future<void> _loadState() async {
     final prefs = await SharedPreferences.getInstance();
     final today = _getTodayString();
-    var lastDate = prefs.getString('dailys_last_date') ?? '';
-    var missionsJson = prefs.getString('dailys_missions_json');
-    _streakDays = prefs.getInt('dailys_streak') ?? 1;
-    _wasStreakReset = prefs.getBool('dailys_was_reset') ?? false;
+    var lastDate = prefs.getString(_prefKey('dailys_last_date')) ?? '';
+    var missionsJson = prefs.getString(_prefKey('dailys_missions_json'));
+    _streakDays = prefs.getInt(_prefKey('dailys_streak')) ?? 1;
+    _wasStreakReset = prefs.getBool(_prefKey('dailys_was_reset')) ?? false;
 
-    final userId = Supabase.instance.client.auth.currentUser?.id;
+    String? userId;
+    try {
+      userId = Supabase.instance.client.auth.currentUser?.id;
+    } catch (_) {}
+
     if (userId != null) {
       try {
         final perfil = await ServicoPerfil().obterPerfil().timeout(const Duration(seconds: 3));
@@ -131,10 +149,10 @@ class GestorMissoesDiarias extends ChangeNotifier {
             _streakDays = supaStreak ?? 1;
             missionsJson = supaData;
 
-            await prefs.setString('dailys_last_date', supaDate);
-            await prefs.setInt('dailys_streak', _streakDays);
+            await prefs.setString(_prefKey('dailys_last_date'), supaDate);
+            await prefs.setInt(_prefKey('dailys_streak'), _streakDays);
             if (supaData.isNotEmpty) {
-              await prefs.setString('dailys_missions_json', supaData);
+              await prefs.setString(_prefKey('dailys_missions_json'), supaData);
             }
           }
         }
@@ -163,7 +181,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
           _generateNewMissions();
         }
       } else if (daysDiff == 1) {
-        final lastCompletedAll = prefs.getBool('dailys_last_all_completed') ?? false;
+        final lastCompletedAll = prefs.getBool(_prefKey('dailys_last_all_completed')) ?? false;
         if (lastCompletedAll) {
           _streakDays = min(7, _streakDays + 1);
           _wasStreakReset = false;
@@ -287,20 +305,24 @@ class GestorMissoesDiarias extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final today = todayString ?? _getTodayString();
 
-    await prefs.setString('dailys_last_date', today);
-    await prefs.setInt('dailys_streak', _streakDays);
-    await prefs.setBool('dailys_was_reset', _wasStreakReset);
+    await prefs.setString(_prefKey('dailys_last_date'), today);
+    await prefs.setInt(_prefKey('dailys_streak'), _streakDays);
+    await prefs.setBool(_prefKey('dailys_was_reset'), _wasStreakReset);
     await prefs.setBool(
-      'dailys_last_all_completed',
+      _prefKey('dailys_last_all_completed'),
       lastAllCompleted ?? allCompleted,
     );
 
     final missionsList = _missions.map((m) => m.toJson()).toList();
     final missionsJson = jsonEncode(missionsList);
-    await prefs.setString('dailys_missions_json', missionsJson);
+    await prefs.setString(_prefKey('dailys_missions_json'), missionsJson);
 
     if (syncRemote) {
-      final userId = Supabase.instance.client.auth.currentUser?.id;
+      String? userId;
+      try {
+        userId = Supabase.instance.client.auth.currentUser?.id;
+      } catch (_) {}
+
       if (userId != null) {
         try {
           await Supabase.instance.client.from('perfis').update({
@@ -426,7 +448,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
 
   Future<List<Map<String, dynamic>>> getRecentTransactions() async {
     final prefs = await SharedPreferences.getInstance();
-    final jsonStr = prefs.getString('wallet_recent_transactions');
+    final jsonStr = prefs.getString(_prefKey('wallet_recent_transactions'));
     if (jsonStr == null) return [];
     try {
       final List list = jsonDecode(jsonStr);
@@ -454,7 +476,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
       list.removeRange(20, list.length);
     }
 
-    await prefs.setString('wallet_recent_transactions', jsonEncode(list));
+    await prefs.setString(_prefKey('wallet_recent_transactions'), jsonEncode(list));
     notifyListeners();
   }
 

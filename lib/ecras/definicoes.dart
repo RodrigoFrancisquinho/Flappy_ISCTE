@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -199,6 +200,12 @@ class _DefinicoesState extends State<Definicoes> {
       _somAtivo = novoValor;
       FlappyGame.somAtivo = novoValor;
     });
+
+    if (!novoValor) {
+      try {
+        FlameAudio.bgm.stop();
+      } catch (_) {}
+    }
 
     try {
       await _servicoPerfil.atualizarSom(novoValor);

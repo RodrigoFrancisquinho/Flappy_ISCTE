@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
@@ -679,6 +680,7 @@ class _GamePageState extends State<GamePage> {
   bool _carregandoConfig = true;
   Future<void>? _saveFuture;
   late final FlappyGame _game;
+  int _melhorRecorde = 0;
 
   @override
   void initState() {
@@ -704,6 +706,10 @@ class _GamePageState extends State<GamePage> {
   }
 
   Future<void> _carregandoConfiguracoesJogo() async {
+    try {
+      _melhorRecorde = await ServicoPontuacoes().obterMelhorPontuacao();
+    } catch (_) {}
+
     try {
       final perfil = await ServicoPerfil().obterPerfil();
       FlappyGame.somAtivo = (perfil['som_ativo'] as bool?) ?? true;
@@ -1015,6 +1021,227 @@ class _GamePageState extends State<GamePage> {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+
+            // Overlay de Fim de Jogo (Game Over)
+            ValueListenableBuilder<bool>(
+              valueListenable: _game.gameOverNotifier,
+              builder: (context, isGameOver, _) {
+                if (!isGameOver) return const SizedBox.shrink();
+                final theme = Theme.of(context);
+                final isDark = theme.brightness == Brightness.dark;
+
+                return Container(
+                  color: Colors.black.withValues(alpha: 0.8),
+                  child: Center(
+                    child: SingleChildScrollView(
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 28),
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surface,
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: isDark ? const Color(0xFF9F1239) : const Color(0xFFFDA4AF),
+                            width: 1.5,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x40000000),
+                              blurRadius: 16,
+                              offset: Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF371B24) : const Color(0xFFFFF1F2),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.emoji_events_rounded,
+                                size: 48,
+                                color: Color(0xFFE11D48),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'FIM DE JOGO',
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.onSurface,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _game.level.name,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+
+                            // Painel com Estatísticas da Partida
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF8F9FA),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          const Icon(Icons.star, color: Colors.amber, size: 20),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            'Pontuação:',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              color: theme.colorScheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Text(
+                                        '${_game.score} pts',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: theme.colorScheme.onSurface,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const Divider(height: 16),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          const Icon(Icons.workspace_premium, color: Color(0xFFE11D48), size: 20),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            'Melhor Recorde:',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              color: theme.colorScheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Text(
+                                        '${max(_melhorRecorde, _game.score)} pts',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: theme.colorScheme.onSurface,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const Divider(height: 16),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          const Icon(Icons.monetization_on, color: Colors.amber, size: 20),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            'Moedas Apanhadas:',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              color: theme.colorScheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Text(
+                                        '+${_game.coins}',
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.amber,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+
+                            // Botões de Ação
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: () {
+                                  _game.reset();
+                                },
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFFE11D48),
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.replay_rounded, size: 22),
+                                label: const Text(
+                                  'Jogar Novamente',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: _voltarParaMenu,
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  side: BorderSide(
+                                    color: isDark ? Colors.grey.shade700 : const Color(0xFFE5E7EB),
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.home_rounded, size: 20),
+                                label: Text(
+                                  'Voltar ao Menu',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

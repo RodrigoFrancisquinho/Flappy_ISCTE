@@ -77,103 +77,188 @@ class _RegistoState extends State<Registo> {
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Criar Conta'),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_mensagemErro != null) ...[
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Header com logótipo e título
                 Container(
-                  padding: const EdgeInsets.all(12.0),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.red.shade100,
-                    borderRadius: BorderRadius.circular(8.0),
-                  ),
-                  child: Text(
-                    _mensagemErro!,
-                    style: TextStyle(color: Colors.red.shade900),
-                  ),
-                ),
-                const SizedBox(height: 16.0),
-              ],
-              TextFormField(
-                controller: _usernameController,
-                decoration: const InputDecoration(
-                  labelText: 'Nome de utilizador',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (valor) {
-                  final v = valor?.trim() ?? '';
-                  if (v.length < 3 || v.length > 20) {
-                    return 'O nome de utilizador deve ter entre 3 e 20 caracteres.';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16.0),
-              TextFormField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (valor) {
-                  final v = valor?.trim() ?? '';
-                  final emailRegExp =
-                      RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-                  if (!emailRegExp.hasMatch(v)) {
-                    return 'Introduz um email válido.';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16.0),
-              TextFormField(
-                controller: _passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Palavra-passe',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (valor) {
-                  final v = valor ?? '';
-                  if (v.length < 6) {
-                    return 'A palavra-passe deve ter pelo menos 6 caracteres.';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16.0),
-              TextFormField(
-                controller: _confirmarPasswordController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Confirmar palavra-passe',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (valor) {
-                  if (valor != _passwordController.text) {
-                    return 'As palavras-passe não coincidem.';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 24.0),
-              _carregando
-                  ? const Center(child: CircularProgressIndicator())
-                  : ElevatedButton(
-                      onPressed: _submeterRegisto,
-                      child: const Text('Registar'),
+                    color: isDark ? const Color(0xFF371B24) : const Color(0xFFFFF1F2),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF9F1239) : const Color(0xFFFDA4AF),
+                      width: 1.5,
                     ),
-            ],
+                  ),
+                  child: Icon(
+                    Icons.flutter_dash,
+                    size: 44,
+                    color: isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Flappy ISCTE',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Cria a tua conta para competir no ranking',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 28),
+
+                // Cartão com formulário
+                Container(
+                  padding: const EdgeInsets.all(24.0),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isDark ? Colors.grey.shade800 : const Color(0xFFE5E7EB),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isDark ? Colors.black26 : const Color(0x0A000000),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_mensagemErro != null) ...[
+                          Container(
+                            padding: const EdgeInsets.all(12.0),
+                            decoration: BoxDecoration(
+                              color: Colors.red.shade100,
+                              borderRadius: BorderRadius.circular(8.0),
+                            ),
+                            child: Text(
+                              _mensagemErro!,
+                              style: TextStyle(color: Colors.red.shade900),
+                            ),
+                          ),
+                          const SizedBox(height: 16.0),
+                        ],
+                        TextFormField(
+                          controller: _usernameController,
+                          decoration: const InputDecoration(
+                            labelText: 'Nome de utilizador',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                          validator: (valor) {
+                            final v = valor?.trim() ?? '';
+                            if (v.length < 3 || v.length > 20) {
+                              return 'O nome de utilizador deve ter entre 3 e 20 caracteres.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16.0),
+                        TextFormField(
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: const InputDecoration(
+                            labelText: 'Email',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.email_outlined),
+                          ),
+                          validator: (valor) {
+                            final v = valor?.trim() ?? '';
+                            final emailRegExp =
+                                RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+                            if (!emailRegExp.hasMatch(v)) {
+                              return 'Introduz um email válido.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16.0),
+                        TextFormField(
+                          controller: _passwordController,
+                          obscureText: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Palavra-passe',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.lock_outline),
+                          ),
+                          validator: (valor) {
+                            final v = valor ?? '';
+                            if (v.length < 6) {
+                              return 'A palavra-passe deve ter pelo menos 6 caracteres.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16.0),
+                        TextFormField(
+                          controller: _confirmarPasswordController,
+                          obscureText: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Confirmar palavra-passe',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.lock_reset),
+                          ),
+                          validator: (valor) {
+                            if (valor != _passwordController.text) {
+                              return 'As palavras-passe não coincidem.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 24.0),
+                        _carregando
+                            ? const Center(child: CircularProgressIndicator())
+                            : FilledButton(
+                                onPressed: _submeterRegisto,
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  backgroundColor: const Color(0xFFE11D48),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Criar Conta',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

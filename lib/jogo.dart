@@ -117,12 +117,13 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   final livesNotifier = ValueNotifier<int>(0);
   final shieldNotifier = ValueNotifier<double>(0.0);
   final isPausedNotifier = ValueNotifier<bool>(false);
+  final gameOverNotifier = ValueNotifier<bool>(false);
 
   void pausarJogo() {
     if (isGameOver || !started) return;
     pauseEngine();
     spawner.timer.stop();
-    pararMusicaFundo();
+    pausarMusicaFundo();
     isPausedNotifier.value = true;
   }
 
@@ -130,7 +131,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     resumeEngine();
     if (started && !isGameOver) {
       spawner.timer.start();
-      iniciarMusicaFundo();
+      retomarMusicaFundo();
     }
     isPausedNotifier.value = false;
   }
@@ -206,6 +207,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
 
   void _reset() {
     isPausedNotifier.value = false;
+    gameOverNotifier.value = false;
     if (paused) resumeEngine();
     children.whereType<Tubo>().toList().forEach((p) => p.removeFromParent());
     children.whereType<Moeda>().toList().forEach((c) => c.removeFromParent());
@@ -313,8 +315,27 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   void iniciarMusicaFundo() {
     if (!somAtivo) return;
     try {
-      FlameAudio.bgm.play('Fly.mp3', volume: 0.3);
+      FlameAudio.bgm.play('musica.mp3', volume: 0.25);
+    } catch (_) {
+      try {
+        FlameAudio.bgm.play('Fly.mp3', volume: 0.2);
+      } catch (_) {}
+    }
+  }
+
+  void pausarMusicaFundo() {
+    try {
+      FlameAudio.bgm.pause();
     } catch (_) {}
+  }
+
+  void retomarMusicaFundo() {
+    if (!somAtivo) return;
+    try {
+      FlameAudio.bgm.resume();
+    } catch (_) {
+      iniciarMusicaFundo();
+    }
   }
 
   void pararMusicaFundo() {
@@ -330,10 +351,11 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   void endGame() {
     if (isGameOver) return;
     isGameOver = true;
+    gameOverNotifier.value = true;
     _bannerTimeLeft = 0;
     spawner.timer.stop();
     pararMusicaFundo();
-    messageText.text = 'Game over\n${level.name}\nTap to retry';
+    messageText.text = '';
     GestorMissoesDiarias().onGameOver(score, coins, Duration.zero);
     onGameOver?.call(score, coins);
   }
