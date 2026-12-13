@@ -35,7 +35,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(
     url: ConfiguracoesSupabase.url,
-    anonKey: ConfiguracoesSupabase.anonKey,
+    publishableKey: ConfiguracoesSupabase.anonKey,
   );
   await GestorTema().init();
   await ServicoNotificacoes().init();

@@ -12,7 +12,7 @@ void main() {
     try {
       await Supabase.initialize(
         url: ConfiguracoesSupabase.url,
-        anonKey: ConfiguracoesSupabase.anonKey,
+        publishableKey: ConfiguracoesSupabase.anonKey,
       );
     } catch (_) {}
   });
