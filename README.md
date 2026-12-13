@@ -1,48 +1,51 @@
 # Flappy ISCTE - Projeto de Programação Móvel 2026
 
-O Flappy ISCTE é uma aplicação móvel desenvolvida em Flutter com o motor Flame e backend no Supabase, que inclui autenticação, base de dados PostgreSQL, armazenamento de ficheiros e funcionalidades em tempo real. A aplicação conta ainda com notificações locais e suporte para tema claro e escuro.
+O Flappy ISCTE é uma aplicação móvel desenvolvida em Flutter com o motor Flame e backend no Supabase, oferecendo autenticação, base de dados PostgreSQL, armazenamento de ficheiros e funcionalidades em tempo real. A aplicação inclui ainda notificações locais e suporte completo para tema claro e escuro.
 
-Este projeto foi realizado no âmbito da unidade curricular de Programação Móvel (PROGMOB 2026) no ISCTE - Instituto Universitário de Lisboa, enquadrado na Vertente B (Jogo com Flame).
+Este projeto foi desenvolvido no âmbito da unidade curricular de Programação Móvel (PROGMOB 2026) no ISCTE - Instituto Universitário de Lisboa, enquadrado na Vertente B (Jogo com Flame).
 
 ---
 
 ## Funcionalidades Principais
 
 ### Autenticação e Perfis
-O sistema permite registar novos utilizadores, iniciar e encerrar sessão, assim como recuperar a palavra-passe por e-mail com suporte a links diretos no Android e Web. Existem dois tipos de acesso: Jogador e Administrador. Cada utilizador pode personalizar o perfil alterando o nome, foto de perfil (carregada para o Supabase Storage) e preferências de som.
+Permite registar novos utilizadores, iniciar e encerrar sessão, assim como recuperar a palavra-passe por e-mail com suporte a links diretos no Android e Web. A aplicação distingue perfis de Jogador e Administrador. Cada utilizador pode personalizar o seu perfil alterando o nome de utilizador, fotografia de perfil (carregada para o Supabase Storage) e preferências de som.
 
 ### Tema Claro e Escuro
-O utilizador pode alternar entre o Modo Claro, Modo Escuro ou seguir as definições do sistema. Esta preferência é guardada no dispositivo através do `GestorTema`. As cores dos ecrãs Flutter adaptam-se ao tema escolhido, mantendo o ecrã de jogo Flame com o seu aspeto original.
+O utilizador pode alternar entre o Modo Claro, Modo Escuro ou seguir as definições do sistema. Esta preferência é guardada no dispositivo através do gestor de tema. As cores dos ecrãs Flutter adaptam-se ao tema escolhido, enquanto o ecrã do jogo Flame mantém a sua identidade visual original.
 
 ### Jogo e Mecânicas
-O jogo foi construído com o motor Flame e inclui gravidade, saltos, velocidade progressiva e colisão por caixa delimitadora (hitbox). A progressão faz-se ao longo de 5 níveis com cores de fundo adaptadas ao momento do dia e ao nível do jogo.
+Construído com o motor Flame, o jogo inclui simulação de gravidade, saltos, velocidade progressiva e deteção de colisões por caixa delimitadora. A progressão divide-se em 5 níveis com cores de fundo adaptadas ao avanço do jogador.
 
-Durante a partida, os canos surgem como obstáculos. Entre os canos podem surgir moedas para apanhar ou, com 5% de probabilidade, um coração que concede +1 vida extra ao jogador. Existe ainda um sistema de escudos protetores com invencibilidade temporária e a possibilidade de usar um boost de moedas. Durante o jogo, é possível abrir o menu de pausa para retomar, reiniciar ou voltar ao menu principal.
+Durante a partida, os canos surgem como obstáculos. Entre os canos podem surgir moedas para apanhar ou, com 5% de probabilidade, um coração que concede +1 vida extra ao jogador. A aplicação conta também com um sistema de escudos protetores com invencibilidade temporária e a possibilidade de usar um multiplicador de moedas. No menu de pausa, ao retomar o jogo, é acionada uma contagem decrescente de 3 segundos para dar tempo de reação ao jogador.
 
-### Loja de Pássaros e Skins
-Através do ecrã da Loja (`lib/ecras/loja.dart`), os jogadores podem gastar as moedas acumuladas para comprar e equipar diferentes skins de pássaros. O estado das skins compradas e equipadas é guardado na conta do utilizador no Supabase.
+### Seletor de Skins e Loja de Pássaros
+Através do ecrã de **Seletor de Skins**, o jogador pode escolher o pássaro ativo para as partidas entre todos os modelos já desbloqueados. A **Loja de Pássaros** exibe exclusivamente as skins que o utilizador ainda não possui, permitindo adquiri-las utilizando as moedas acumuladas nas partidas e missões.
 
-### Missões Diárias e Streak
-Estão disponíveis 3 missões diárias com três níveis de dificuldade (Bronze, Prata e Ouro). Ao cumprir os objetivos (passar canos, apanhar moedas ou atingir pontuações especificas), o jogador ganha moedas. Manter a sequência de dias consecutivos a jogar (streak de 1 a 7 dias) aumenta a recompensa e atribui um bónus extra de 50 moedas ao fim da semana.
+### Conquistas e Medalhas
+O sistema de conquistas regista o progresso do jogador ao longo da sua atividade no jogo. Estão disponíveis 18 conquistas organizadas por quatro escalões (Bronze, Prata, Ouro e Extremo), contemplando desafios de longo prazo e marcos de pontuação e coleções.
 
-### Carteira e Transações
-A Carteira apresenta o saldo de moedas do utilizador em tempo real, permite a sincronização manual e exibe o histórico com as últimas transações e recompensas obtidas nas missões e partidas.
+### Missões Diárias e Sequência (Streak)
+Disponibiliza 3 missões diárias divididas por três níveis de dificuldade. Ao cumprir os objetivos diários, o jogador obtém moedas. Manter a sequência de dias consecutivos a jogar aumenta o multiplicador de recompensas e atribui bónus ao fim de uma semana.
+
+### Carteira e Histórico
+A carteira apresenta o saldo de moedas em tempo real, suporte para sincronização manual e um histórico com as últimas transações obtidas em partidas e missões.
 
 ### Notificações Locais e Globais
-A aplicação envia uma notificação local às 10h00 a lembrar o jogador das missões diárias. Caso existam missões por concluir, é enviada uma segunda notificação às 20h00. Se todas as missões forem concluídas antes dessa hora, a notificação das 20h00 é cancelada. O administrador pode também enviar avisos globais que chegam em tempo real aos utilizadores através do Supabase Realtime.
+A aplicação envia uma notificação local às 10h00 para lembrar das missões diárias e uma segunda notificação às 20h00 caso existam missões pendentes. Se todas forem concluídas, o segundo aviso é cancelado. O administrador pode também enviar avisos globais que são propagados em tempo real através do Supabase Realtime.
 
 ### Painel de Administração
-Os utilizadores com permissões de administrador têm acesso a ecrãs de gestão onde podem consultar a lista de utilizadores, pesquisar por nome, filtrar e bloquear ou desbloquear contas. Podem também moderar e apagar pontuações da classificação, alterar os parâmetros de física do jogo (gravidade, vidas iniciais e boost) e enviar notificações globais.
+Os administradores dispõem de um painel dedicado para consultar a lista de utilizadores, pesquisar por nome, bloquear ou desbloquear contas, moderar a tabela classificativa, ajustar parâmetros físicos do jogo e enviar notificações globais.
 
 ---
 
 ## Tecnologias e Pacotes
 
 - Flutter SDK (versão igual ou superior a 3.13.4)
-- Flame (engine de jogo 2D) e Flame Audio (áudio e efeitos sonoros)
-- Supabase Flutter (autenticação, base de dados PostgreSQL, storage e realtime)
+- Flame (motor gráfico 2D para jogos) e Flame Audio (gestão de áudio)
+- Supabase Flutter (autenticação, PostgreSQL, storage e realtime)
 - Flutter Local Notifications e Timezone (agendamento de notificações)
-- SharedPreferences (guardar preferências locais)
+- SharedPreferences (persistência local)
 - Image Picker (seleção de imagem de perfil)
 
 ---
@@ -53,10 +56,10 @@ Os utilizadores com permissões de administrador têm acesso a ecrãs de gestão
    git clone https://github.com/RodrigoFrancisquinho/Flappy_ISCTE.git
    cd Flappy_ISCTE
 
-2. Instalar as dependências:
+2. Obter as dependências:
    flutter pub get
 
-3. Executar os testes:
+3. Executar os testes automatizados:
    flutter test
 
 4. Iniciar a aplicação num emulador ou dispositivo:
@@ -152,35 +155,49 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.notificacoes_globais;
 lib/
 ├── main.dart                      # Ponto de entrada, rotas e verificações de autenticação
 ├── configuracoes.dart             # Credenciais e constantes de ligação ao Supabase
-├── jogo.dart                      # Lógica principal do jogo Flame (física, níveis, áudio e pausa)
+├── jogo.dart                      # Lógica principal do jogo Flame (física, níveis, áudio, pausa e contagem)
 ├── componentes/
 │   ├── passaro.dart               # Componente do jogador (salto, gravidade e vidas)
 │   ├── tubo.dart                  # Obstáculos e pontuação
-│   └── moeda.dart                 # Moedas e corações colecionáveis
+│   ├── moeda.dart                 # Moedas colecionáveis
+│   └── coracao.dart               # Corações de vida extra
 ├── servicos/
-│   ├── gestor_tema.dart           # Alternância de tema claro/escuro
-│   ├── gestor_loja.dart           # Gestão da loja de skins e catálogo de pássaros
+│   ├── gestor_tema.dart           # Alternância de tema claro/escuro/sistema
+│   ├── gestor_loja.dart           # Gestão do catálogo e skins de pássaros
+│   ├── gestor_conquistas.dart     # Gestão das 18 conquistas e estatísticas locais
 │   ├── servico_autenticacao.dart  # Operações de login, registo e recuperação de conta
 │   ├── servico_perfil.dart        # Leitura e atualização do perfil do utilizador
 │   ├── servico_pontuacoes.dart    # Registo de pontuações e consulta da classificação
 │   ├── servico_admin.dart         # Moderação de utilizadores e física do jogo
-│   ├── gestor_missoes_diarias.dart# Gestão de missões diárias, streak e histórico de transações
+│   ├── gestor_missoes_diarias.dart# Gestão de missões diárias, streak e transações
 │   └── servico_notificacoes.dart  # Notificações locais e mensagens globais via Realtime
 └── ecras/
     ├── iniciar_sessao.dart        # Ecrã de login
     ├── registo.dart               # Ecrã de registo de utilizador
     ├── nova_palavra_passe.dart    # Redefinição de palavra-passe
     ├── classificacoes.dart        # Tabela classificativa dos melhores jogadores
-    ├── definicoes.dart            # Definições de conta, som e tema
+    ├── definicoes.dart            # Definições de conta, som, tema e skins
     ├── sobre.dart                 # Ecrã com informação sobre o projeto e créditos
     ├── carteira.dart              # Ecrã de saldo e moedas
     ├── resumo_carteira.dart       # Histórico de transações da carteira
-    ├── loja.dart                  # Ecrã da loja de skins de pássaros
+    ├── loja.dart                  # Ecrã da loja de pássaros por comprar
+    ├── seletor_skins.dart         # Ecrã de seleção de skins desbloqueadas
+    ├── conquistas.dart            # Ecrã de conquistas com filtros por escalão
     ├── painel_admin.dart          # Painel de administração
     ├── gestao_utilizadores.dart   # Gestão e bloqueio de utilizadores
     ├── gestao_jogo.dart           # Moderação do jogo e envio de avisos globais
     └── desafios_diarios.dart      # Ecrã de missões diárias e acompanhamento do streak
 ```
+
+---
+
+## Valorizações Implementadas
+
+- **Tema Claro, Escuro e Sistema**: Adaptação dinâmica em todos os ecrãs da aplicação.
+- **Funcionamento Offline com Sincronização**: Persistência de dados locais através do SharedPreferences com sincronização remota com o Supabase.
+- **Notificações Globais em Tempo Real**: Propagação instantânea de avisos da administração via Supabase Realtime.
+- **Sistema de Conquistas**: 18 desafios distribuídos por quatro escalões com cálculo de progresso em tempo real (Vertente B).
+- **Pipeline de Integração Contínua (CI)**: Configurado em `.github/workflows/ci.yml` para validação automática de compilação e testes a cada alteração.
 
 ---
 
@@ -197,7 +214,7 @@ lib/
 | RC5 | Dados Remotos | Concluído | `lib/servicos/servico_pontuacoes.dart`, `lib/servicos/servico_perfil.dart`, `lib/ecras/classificacoes.dart` |
 | RC6 | Notificações | Concluído | `lib/servicos/servico_notificacoes.dart`, `lib/ecras/gestao_jogo.dart`, `lib/main.dart` |
 | RC7 | Navegação | Concluído | `lib/main.dart` (rotas declarativas) |
-| RC8 | Gestão de Estado | Concluído | `lib/servicos/gestor_missoes_diarias.dart`, `lib/servicos/gestor_loja.dart`, `lib/servicos/gestor_tema.dart`, `lib/jogo.dart`, `lib/main.dart` |
+| RC8 | Gestão de Estado | Concluído | `lib/servicos/gestor_missoes_diarias.dart`, `lib/servicos/gestor_loja.dart`, `lib/servicos/gestor_conquistas.dart`, `lib/servicos/gestor_tema.dart`, `lib/jogo.dart`, `lib/main.dart` |
 | RC9 | Robustez | Concluído | `lib/ecras/iniciar_sessao.dart`, `lib/ecras/registo.dart`, `lib/ecras/classificacoes.dart`, `lib/ecras/definicoes.dart` |
 | RC10 | Recurso Nativo | Concluído | `lib/ecras/definicoes.dart` (`image_picker`), `lib/servicos/servico_notificacoes.dart` |
 | RC11 | Testes | Concluído | `test/testes_unitarios_test.dart` e `test/testes_widget_test.dart` |
@@ -207,11 +224,11 @@ lib/
 
 | ID | Requisito | Estado | Ficheiros de Implementação |
 |---|---|---|---|
-| B1 | Ecrãs fora do jogo | Concluído | 13 Ecrãs (`iniciar_sessao.dart`, `registo.dart`, `nova_palavra_passe.dart`, `main.dart`, `classificacoes.dart`, `definicoes.dart`, `sobre.dart`, `carteira.dart`, `resumo_carteira.dart`, `loja.dart`, `painel_admin.dart`, `gestao_utilizadores.dart`, `gestao_jogo.dart`). |
+| B1 | Ecrãs fora do jogo | Concluído | 15 Ecrãs (`iniciar_sessao.dart`, `registo.dart`, `nova_palavra_passe.dart`, `main.dart`, `classificacoes.dart`, `definicoes.dart`, `sobre.dart`, `carteira.dart`, `resumo_carteira.dart`, `loja.dart`, `seletor_skins.dart`, `conquistas.dart`, `painel_admin.dart`, `gestao_utilizadores.dart`, `gestao_jogo.dart`). |
 | B2 | Perfis | Concluído | `lib/ecras/gestao_utilizadores.dart`, `lib/main.dart`, `lib/servicos/servico_perfil.dart` (Administrador e Jogador). |
-| B3 | Ciclo de Jogo | Concluído | `lib/jogo.dart`, `lib/main.dart` (Menu -> Jogo -> Pausa -> Game Over -> Pontuação com reinício). |
+| B3 | Ciclo de Jogo | Concluído | `lib/jogo.dart`, `lib/main.dart` (Menu -> Jogo -> Pausa com contagem decrescente -> Game Over -> Pontuação). |
 | B4 | Conteúdo | Concluído | `lib/jogo.dart` (5 Níveis com cores e velocidades distintas). |
-| B5 | Mecânicas Flame | Concluído | `lib/jogo.dart`, `lib/componentes/passaro.dart`, `lib/componentes/tubo.dart`, `lib/componentes/moeda.dart` (Física, colisões, moedas e corações). |
+| B5 | Mecânicas Flame | Concluído | `lib/jogo.dart`, `lib/componentes/passaro.dart`, `lib/componentes/tubo.dart`, `lib/componentes/moeda.dart`, `lib/componentes/coracao.dart` (Física, colisões, moedas e corações). |
 | B6 | Áudio | Concluído | `lib/jogo.dart`, `lib/ecras/definicoes.dart` (Efeitos sonoros e música com opção nas definições). |
 | B7 | Dados no Backend | Concluído | `lib/servicos/servico_pontuacoes.dart`, `lib/ecras/classificacoes.dart` (Pontuações no backend, Top 10 e posição do jogador). |
 | B8 | Administração do Jogo | Concluído | `lib/ecras/gestao_jogo.dart`, `lib/servicos/servico_admin.dart` (Remover pontuações e ajustar parâmetros físicos remotamente). |

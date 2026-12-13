@@ -1,3 +1,4 @@
+import 'dart:async' as async;
 import 'dart:math';
 
 import 'package:flame/components.dart';
@@ -120,16 +121,48 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   final shieldNotifier = ValueNotifier<double>(0.0);
   final isPausedNotifier = ValueNotifier<bool>(false);
   final gameOverNotifier = ValueNotifier<bool>(false);
+  final countdownNotifier = ValueNotifier<int>(0);
+  async.Timer? _countdownTimer;
 
   void pausarJogo() {
     if (isGameOver || !started) return;
+    _countdownTimer?.cancel();
+    countdownNotifier.value = 0;
     pauseEngine();
     spawner.timer.stop();
     pausarMusicaFundo();
     isPausedNotifier.value = true;
   }
 
+  void retomarJogoComContagem() {
+    isPausedNotifier.value = false;
+    pauseEngine();
+    spawner.timer.stop();
+    pararMusicaFundo();
+
+    int currentCount = 3;
+    countdownNotifier.value = currentCount;
+
+    _countdownTimer?.cancel();
+    _countdownTimer = async.Timer.periodic(const Duration(seconds: 1), (timer) {
+      currentCount--;
+      if (currentCount > 0) {
+        countdownNotifier.value = currentCount;
+      } else {
+        timer.cancel();
+        countdownNotifier.value = 0;
+        resumeEngine();
+        if (started && !isGameOver) {
+          spawner.timer.start();
+          retomarMusicaFundo();
+        }
+      }
+    });
+  }
+
   void retomarJogo() {
+    _countdownTimer?.cancel();
+    countdownNotifier.value = 0;
     resumeEngine();
     if (started && !isGameOver) {
       spawner.timer.start();
@@ -208,6 +241,8 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   }
 
   void _reset() {
+    _countdownTimer?.cancel();
+    countdownNotifier.value = 0;
     isPausedNotifier.value = false;
     gameOverNotifier.value = false;
     if (paused) resumeEngine();

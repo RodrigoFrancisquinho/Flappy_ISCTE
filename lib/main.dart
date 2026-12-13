@@ -15,7 +15,6 @@ import 'ecras/desafios_diarios.dart';
 import 'ecras/gestao_jogo.dart';
 import 'ecras/gestao_utilizadores.dart';
 import 'ecras/iniciar_sessao.dart';
-import 'ecras/loja.dart';
 import 'ecras/nova_palavra_passe.dart';
 import 'ecras/painel_admin.dart';
 import 'ecras/registo.dart';
@@ -270,9 +269,9 @@ class _MyHomePageState extends State<MyHomePage> {
     _carregarPerfil();
   }
 
-  Future<void> _openLoja() async {
+  Future<void> _openSkins() async {
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const Loja()),
+      MaterialPageRoute(builder: (_) => const SeletorSkins()),
     );
     _carregarPerfil();
   }
@@ -691,9 +690,9 @@ class _MyHomePageState extends State<MyHomePage> {
               Row(
                 children: [
                   _buildNavCard(
-                    icon: Icons.storefront_outlined,
-                    label: 'Loja',
-                    onTap: _openLoja,
+                    icon: Icons.checkroom_outlined,
+                    label: 'Skins',
+                    onTap: _openSkins,
                   ),
                   const SizedBox(width: 12),
                   _buildNavCard(
@@ -1030,7 +1029,7 @@ class _GamePageState extends State<GamePage> {
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton.icon(
-                              onPressed: () => _game.retomarJogo(),
+                              onPressed: () => _game.retomarJogoComContagem(),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFE11D48),
                                 foregroundColor: Colors.white,
@@ -1073,6 +1072,48 @@ class _GamePageState extends State<GamePage> {
                           ),
                         ],
                       ),
+                    ),
+                  ),
+                );
+              },
+            ),
+
+            // Overlay de Contagem Decrescente ao Retomar
+            ValueListenableBuilder<int>(
+              valueListenable: _game.countdownNotifier,
+              builder: (context, count, _) {
+                if (count <= 0) return const SizedBox.shrink();
+                return Container(
+                  color: Colors.black.withValues(alpha: 0.6),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '$count',
+                          style: const TextStyle(
+                            fontSize: 72,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            shadows: [
+                              Shadow(
+                                color: Colors.black54,
+                                offset: Offset(0, 4),
+                                blurRadius: 8,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Prepara-te...',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 );
