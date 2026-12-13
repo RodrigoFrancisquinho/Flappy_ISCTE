@@ -7,8 +7,10 @@ import 'package:flutter/material.dart';
 import '../jogo.dart';
 import 'passaro.dart';
 
+/// Componente de vida extra apanhável que flutua durante o jogo.
 class Coracao extends PositionComponent
     with CollisionCallbacks, HasGameReference<FlappyGame> {
+  /// Cria uma nova instância do coração numa posição específica.
   Coracao({
     required Vector2 position,
     Vector2? size,
@@ -40,11 +42,13 @@ class Coracao extends PositionComponent
     ..color = Colors.white.withValues(alpha: 0.7)
     ..style = PaintingStyle.fill;
 
+  /// Inicializa a caixa de colisão do coração.
   @override
   Future<void> onLoad() async {
     add(CircleHitbox());
   }
 
+  /// Processa a recolha do coração e notifica o jogo.
   void collect() {
     if (_collected) return;
     _collected = true;
@@ -52,6 +56,7 @@ class Coracao extends PositionComponent
     removeFromParent();
   }
 
+  /// Atualiza a deslocação e flutuação do coração.
   @override
   void update(double dt) {
     super.update(dt);
@@ -66,6 +71,7 @@ class Coracao extends PositionComponent
     }
   }
 
+  /// Renderiza o visual e os efeitos de brilho do coração.
   @override
   void render(Canvas canvas) {
     super.render(canvas);
@@ -93,6 +99,7 @@ class Coracao extends PositionComponent
     canvas.restore();
   }
 
+  /// Deteta a colisão com o pássaro para acionar a recolha.
   @override
   void onCollisionStart(
       Set<Vector2> intersectionPoints, PositionComponent other) {

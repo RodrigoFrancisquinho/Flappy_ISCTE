@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../servicos/gestor_missoes_diarias.dart';
 
+/// Painel modal de missões diárias e rastreio de sequência de dias.
 class DesafiosDiarios extends StatefulWidget {
+  /// Constrói o componente de desafios diários.
   const DesafiosDiarios({super.key});
 
+  /// Exibe a folha modal com os desafios diários do utilizador.
   static void show(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -44,6 +47,7 @@ class _DesafiosDiariosState extends State<DesafiosDiarios> {
     super.dispose();
   }
 
+  /// Calcula a contagem decrescente para a renovação diária de missões.
   void _updateCountdown() {
     final now = DateTime.now();
     final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59);
@@ -69,6 +73,7 @@ class _DesafiosDiariosState extends State<DesafiosDiarios> {
     }
   }
 
+  /// Resgata a recompensa em moedas de uma missão cumprida.
   Future<void> _handleClaim(DailyMission mission) async {
     try {
       final awarded = await _gestor.claimReward(mission);

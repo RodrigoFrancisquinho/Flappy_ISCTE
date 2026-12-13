@@ -4,7 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../configuracoes.dart';
 import '../servicos/servico_pontuacoes.dart';
 
+/// Ecrã de tabela de liderança e pontuações dos jogadores.
 class Classificacoes extends StatefulWidget {
+  /// Constrói a vista de classificações de pontuação.
   const Classificacoes({super.key});
 
   @override
@@ -29,6 +31,7 @@ class _ClassificacoesState extends State<Classificacoes> {
     _carregarClassificacao();
   }
 
+  /// Obtém a tabela de líderes a partir da vista de base de dados.
   Future<void> _carregarClassificacao() async {
     setState(() {
       _carregando = true;

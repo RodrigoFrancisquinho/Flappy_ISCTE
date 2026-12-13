@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+/// Serviço de notificações locais e alertas em tempo real.
 class ServicoNotificacoes {
   static final ServicoNotificacoes _instance = ServicoNotificacoes._internal();
   factory ServicoNotificacoes() => _instance;
@@ -23,6 +24,7 @@ class ServicoNotificacoes {
 
   static void Function(String? payload)? onNotificationTapped;
 
+  /// Inicializa o plugin de notificações e os fusos horários.
   Future<void> init() async {
     if (_initialized) return;
 
@@ -80,6 +82,7 @@ class ServicoNotificacoes {
     }
   }
 
+  /// Agenda os alertas diários matinais e noturnos.
   Future<void> scheduleDailyNotifications({
     required int streakDays,
     required int pendingMissionsCount,
@@ -222,6 +225,7 @@ class ServicoNotificacoes {
     }
   }
 
+  /// Cancela o lembrete noturno quando todas as missões estão concluídas.
   Future<void> cancel20PMNotification() async {
     if (kIsWeb) return;
     try {
@@ -231,6 +235,7 @@ class ServicoNotificacoes {
     }
   }
 
+  /// Subscreve a receção em tempo real de mensagens globais da administração.
   void setupRealtimeGlobalNotifications() {
     if (kIsWeb || _realtimeSubscribed) return;
     _realtimeSubscribed = true;
@@ -261,6 +266,7 @@ class ServicoNotificacoes {
     }
   }
 
+  /// Verifica se existem notificações globais emitidas recentemente.
   Future<void> checkRecentGlobalNotifications() async {
     if (kIsWeb) return;
     await init();
@@ -322,6 +328,7 @@ class ServicoNotificacoes {
     );
   }
 
+  /// Dispara uma notificação global de teste.
   Future<void> sendTestNotification() async {
     if (kIsWeb) {
       throw Exception('Notificacoes nao sao suportadas na Web.');

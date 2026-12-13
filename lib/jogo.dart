@@ -15,7 +15,9 @@ import 'componentes/tubo.dart';
 import 'servicos/gestor_conquistas.dart';
 import 'servicos/gestor_missoes_diarias.dart';
 
-/// Difficulty settings for one level.
+/// Motor de jogo principal baseado em Flame para controlo de física, níveis e colisões.
+
+/// Definição de parâmetros de dificuldade e visuais de um nível.
 class LevelConfig {
   const LevelConfig({
     required this.name,
@@ -32,8 +34,9 @@ class LevelConfig {
   final Color background;
 }
 
-/// The game: owns state, spawns pipes, handles taps.
+/// Gerencia a cena principal do jogo, spawn de tubos, colisões e ciclo de vida Flame.
 class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
+  /// Cria uma nova instância do jogo com callbacks de terminação e alteração de estado.
   FlappyGame({this.onGameOver, this.onStateChanged});
 
   final void Function(int score, int coins)? onGameOver;
@@ -108,6 +111,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   @override
   Color backgroundColor() => const Color(0x00000000);
 
+  /// Renderiza o fundo com transição suave de cor entre níveis.
   @override
   void render(Canvas canvas) {
     _bgPaint.color = _bgColor;
@@ -124,6 +128,9 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
   final countdownNotifier = ValueNotifier<int>(0);
   async.Timer? _countdownTimer;
 
+  // GESTÃO DE PAUSA E CONTAGEM DECRESCENTE
+
+  /// Pausa o motor de jogo e o gerador de obstáculos.
   void pausarJogo() {
     if (isGameOver || !started) return;
     _countdownTimer?.cancel();
@@ -134,6 +141,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     isPausedNotifier.value = true;
   }
 
+  /// Inicia a contagem decrescente antes de retomar a física do jogo.
   void retomarJogoComContagem() {
     isPausedNotifier.value = false;
     pauseEngine();
@@ -160,6 +168,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     });
   }
 
+  /// Retoma imediatamente o motor de jogo e os temporizadores.
   void retomarJogo() {
     _countdownTimer?.cancel();
     countdownNotifier.value = 0;
@@ -171,6 +180,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     isPausedNotifier.value = false;
   }
 
+  /// Comuta o estado de pausa do jogo.
   void alternarPausa() {
     if (isGameOver) return;
     if (isPausedNotifier.value) {
@@ -180,6 +190,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     }
   }
 
+  /// Reinicia a partida e os componentes em cena.
   void reset() {
     _reset();
   }
@@ -202,6 +213,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     onStateChanged?.call(score, coins, vidasRestantes, tempoInvencivel);
   }
 
+  /// Carrega os recursos de áudio, cria o pássaro e inicializa os temporizadores.
   @override
   Future<void> onLoad() async {
     try {
@@ -234,7 +246,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     _reset();
   }
 
-  /// Applies a level's speed / gap / spawn rate.
+  /// Aplica a velocidade e espaçamento de obstáculos correspondente ao nível.
   void _applyLevel(int index) {
     levelIndex = index;
     spawner.timer.limit = pipeSpacing / level.pipeSpeed;
@@ -265,6 +277,9 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     messageText.text = 'Tap to start';
   }
 
+  // GERAÇÃO DE OBSTÁCULOS E PONTUAÇÃO
+
+  /// Gera o par de tubos (superior e inferior) e um item coletável no espaço intermédio.
   void _spawnPipes() {
     const margin = 80.0;
     final maxTop = max(0.0, size.y - margin * 2 - gapHeight);
@@ -291,6 +306,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     ]);
   }
 
+  /// Incremente a pontuação do jogador e verifica a subida de nível.
   void addPoint() {
     score++;
     _notifyState();
@@ -298,6 +314,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     _checkLevelUp();
   }
 
+  /// Transita de nível caso a pontuação alcance o patamar exigido.
   void _checkLevelUp() {
     var target = levelIndex;
     while (target + 1 < levels.length &&
@@ -311,7 +328,9 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     }
   }
 
-  /// Recolhe uma moeda aplicando o boost_moedas (sorteio entre 1 e N)
+  // FÍSICA, DANO E RECOLHAS
+
+  /// Processa a recolha de moedas aplicando o boost sorteado.
   void collectCoin() {
     final boost = boostMoedas.clamp(1, 4);
     final obtidas = _rng.nextInt(boost) + 1;
@@ -321,7 +340,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     tocarSomMoeda();
   }
 
-  /// Incrementa a vida do jogador ao apanhar um coração
+  /// Adiciona uma vida extra ao jogador.
   void coletarCoracao() {
     vidasRestantes++;
     _bannerTimeLeft = 1.0;
@@ -331,7 +350,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     GestorConquistas().registarCoracaoApanhado(vidasRestantes);
   }
 
-  /// Processa o dano ao embater contra obstáculos ou limites
+  /// Processa a perda de vida ou aciona a derrota ao sofrer dano.
   void receberDano() {
     if (isGameOver || isInvencivel) return;
 
@@ -346,7 +365,9 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     }
   }
 
-  /// Reproduz o efeito sonoro ao recolher uma moeda
+  // REPRODUÇÃO DE ÁUDIO
+
+  /// Reproduz o efeito sonoro ao recolher uma moeda.
   void tocarSomMoeda() {
     if (!somAtivo) return;
     try {
@@ -354,7 +375,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     } catch (_) {}
   }
 
-  /// Reproduz o efeito sonoro ao recolher um coração de vida extra
+  /// Reproduz o efeito sonoro ao apanhar um coração.
   void tocarSomVidaExtra() {
     if (!somAtivo) return;
     try {
@@ -362,7 +383,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     } catch (_) {}
   }
 
-  /// Reproduz o efeito sonoro ao sofrer dano/perder vida
+  /// Reproduz o efeito sonoro de colisão ou dano.
   void tocarSomDano() {
     if (!somAtivo) return;
     try {
@@ -370,6 +391,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     } catch (_) {}
   }
 
+  /// Inicia a reprodução em loop da música de fundo.
   void iniciarMusicaFundo() {
     if (!somAtivo) return;
     try {
@@ -381,12 +403,14 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     }
   }
 
+  /// Pausa a reprodução da música de fundo.
   void pausarMusicaFundo() {
     try {
       FlameAudio.bgm.pause();
     } catch (_) {}
   }
 
+  /// Retoma a música de fundo caso o som esteja ativo.
   void retomarMusicaFundo() {
     if (!somAtivo) return;
     try {
@@ -396,6 +420,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     }
   }
 
+  /// Interrompe a reprodução da música de fundo.
   void pararMusicaFundo() {
     try {
       FlameAudio.bgm.stop();
@@ -406,6 +431,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     _notifyState();
   }
 
+  /// Finaliza a partida e notifica os gestores de missões e conquistas.
   void endGame() {
     if (isGameOver) return;
     isGameOver = true;
@@ -423,6 +449,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     onGameOver?.call(score, coins);
   }
 
+  /// Atualiza a cor de fundo, temporizador de invencibilidade e animações.
   @override
   void update(double dt) {
     super.update(dt);
@@ -441,6 +468,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     }
   }
 
+  /// Processa o toque no ecrã para iniciar a partida ou fazer o pássaro saltar.
   @override
   void onTapDown(TapDownEvent event) {
     if (isPausedNotifier.value) return;

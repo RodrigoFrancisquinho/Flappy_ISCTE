@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../servicos/gestor_missoes_diarias.dart';
 import '../servicos/servico_perfil.dart';
 
+/// Ecrã de visualização do saldo de moedas e histórico de transações.
 class Carteira extends StatefulWidget {
+  /// Constrói o ecrã de carteira de moedas.
   const Carteira({super.key});
 
   @override
@@ -29,6 +31,7 @@ class _CarteiraState extends State<Carteira> {
     _carregarDados();
   }
 
+  /// Carrega o histórico de transações locais e sincroniza o saldo online.
   Future<void> _carregarDados() async {
     final list = await _gestor.getRecentTransactions();
     if (mounted) {
@@ -39,6 +42,7 @@ class _CarteiraState extends State<Carteira> {
     await _sincronizarComSupabase();
   }
 
+  /// Sincroniza o saldo atual de moedas com o perfil no Supabase.
   Future<void> _sincronizarComSupabase() async {
     setState(() {
       _sincronizando = true;

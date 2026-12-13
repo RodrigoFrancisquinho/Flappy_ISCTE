@@ -4,7 +4,9 @@ import '../servicos/gestor_loja.dart';
 import '../servicos/servico_perfil.dart';
 import 'seletor_skins.dart';
 
+/// Ecrã da loja para aquisição de novas skins de pássaros.
 class Loja extends StatefulWidget {
+  /// Constrói o ecrã da loja de skins.
   const Loja({super.key});
 
   @override
@@ -24,11 +26,13 @@ class _LojaState extends State<Loja> {
     _inicializarLoja();
   }
 
+  /// Inicializa o catálogo da loja e o saldo do utilizador.
   Future<void> _inicializarLoja() async {
     await _gestorLoja.init();
     await _carregarSaldo();
   }
 
+  /// Carrega o saldo de moedas a partir do perfil no Supabase.
   Future<void> _carregarSaldo() async {
     try {
       final perfil = await _servicoPerfil.obterPerfil().timeout(

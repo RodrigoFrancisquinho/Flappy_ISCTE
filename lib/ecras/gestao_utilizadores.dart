@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../servicos/servico_admin.dart';
 
+/// Painel de gestão de utilizadores e estado de bloqueio de contas.
 class GestaoUtilizadores extends StatefulWidget {
+  /// Constrói o ecrã de gestão de utilizadores.
   const GestaoUtilizadores({super.key});
 
   @override
@@ -39,6 +41,7 @@ class _GestaoUtilizadoresState extends State<GestaoUtilizadores> {
     super.dispose();
   }
 
+  /// Lista os utilizadores registados na plataforma.
   Future<void> _carregarUtilizadores() async {
     setState(() {
       _carregandoUtilizadores = true;
@@ -64,6 +67,7 @@ class _GestaoUtilizadoresState extends State<GestaoUtilizadores> {
     }
   }
 
+  /// Altera o estado de acesso/bloqueio de um utilizador.
   Future<void> _confirmarBloqueio(
       String userId, String username, bool estadoAtual) async {
     final novoEstado = !estadoAtual;

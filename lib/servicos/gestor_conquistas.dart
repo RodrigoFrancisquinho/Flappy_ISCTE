@@ -3,8 +3,12 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Serviço de gestão, verificação e persistência de conquistas do jogador.
+
+/// Níveis de raridade/dificuldade das conquistas.
 enum EscalaoConquista { bronze, prata, ouro, extremo }
 
+/// Modelo de dados de uma conquista individual.
 class Conquista {
   final String id;
   final String titulo;
@@ -25,6 +29,7 @@ class Conquista {
   });
 }
 
+/// Gerencia a avaliação de conquistas e sincronização local/remota.
 class GestorConquistas extends ChangeNotifier {
   static final GestorConquistas _instance = GestorConquistas._internal();
   factory GestorConquistas() => _instance;
@@ -203,6 +208,7 @@ class GestorConquistas extends ChangeNotifier {
 
   String _prefKey(String key) => '${_currentUserId}_$key';
 
+  /// Inicializa o gestor e carrega o progresso do utilizador ativo.
   Future<void> init() async {
     final activeUser = _currentUserId;
     if (_initialized && _loadedUserId == activeUser) return;
@@ -212,6 +218,7 @@ class GestorConquistas extends ChangeNotifier {
     _initialized = true;
   }
 
+  /// Carrega o estado persistido das conquistas a partir do SharedPreferences.
   Future<void> _loadState() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -237,6 +244,7 @@ class GestorConquistas extends ChangeNotifier {
     }
   }
 
+  /// Guarda o estado atual das conquistas nas preferências locais.
   Future<void> _saveState() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -258,6 +266,7 @@ class GestorConquistas extends ChangeNotifier {
     }
   }
 
+  /// Avalia os critérios de desbloqueio de todas as conquistas pendentes.
   void _avaliarConquistas() {
     bool alterou = false;
 
@@ -334,6 +343,7 @@ class GestorConquistas extends ChangeNotifier {
     }
   }
 
+  /// Atualiza as estatísticas acumuladas de partidas, canos e pontuação.
   Future<void> registarFimDePartida({
     required int score,
     required int nivel,
@@ -352,6 +362,7 @@ class GestorConquistas extends ChangeNotifier {
     await _saveState();
   }
 
+  /// Regista a recolha de corações e o pico de vidas em simultâneo.
   Future<void> registarCoracaoApanhado(int vidasAtuais) async {
     _totalCoracoes += 1;
     if (vidasAtuais > _maxVidasSimultaneas) {
@@ -362,6 +373,7 @@ class GestorConquistas extends ChangeNotifier {
     await _saveState();
   }
 
+  /// Atualiza métricas provenientes de outros serviços como loja e missões.
   Future<void> atualizarProgressoExterno({
     int? moedas,
     int? passarosDesbloqueados,
@@ -390,6 +402,7 @@ class GestorConquistas extends ChangeNotifier {
     }
   }
 
+  /// Retorna o texto formatado do progresso de uma conquista.
   String obterTextoProgresso(Conquista c) {
     if (c.desbloqueada) return 'Concluída';
 
@@ -427,6 +440,7 @@ class GestorConquistas extends ChangeNotifier {
     }
   }
 
+  /// Calcula a percentagem de conclusão de uma conquista entre 0.0 e 1.0.
   double obterPercentagemProgresso(Conquista c) {
     if (c.desbloqueada) return 1.0;
 

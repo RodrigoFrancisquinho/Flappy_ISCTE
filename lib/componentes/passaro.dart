@@ -7,8 +7,10 @@ import '../servicos/gestor_loja.dart';
 import 'moeda.dart';
 import 'tubo.dart';
 
+/// Entidade do jogador com física de salto e colisões.
 class Passaro extends SpriteComponent
     with CollisionCallbacks, HasGameReference<FlappyGame> {
+  /// Constrói o componente do pássaro com dimensões padrão.
   Passaro() : super(size: Vector2.all(36), anchor: Anchor.center);
 
   static double gravity = 1200;
@@ -16,6 +18,7 @@ class Passaro extends SpriteComponent
 
   double velocity = 0;
 
+  /// Carrega a skin selecionada e configura a caixa de colisão.
   @override
   Future<void> onLoad() async {
     final assetName = GestorLoja().passaroEquipado.assetPath;
@@ -27,17 +30,20 @@ class Passaro extends SpriteComponent
     add(CircleHitbox());
   }
 
+  /// Reinicia a posição e velocidade do pássaro.
   void reset(Vector2 startPosition) {
     position = startPosition;
     velocity = 0;
     angle = 0;
   }
 
+  /// Aplica o impulso de salto ao pássaro.
   void flap() {
     velocity = flapImpulse;
     angle = -0.5;
   }
 
+  /// Atualiza a física, rotação e validações de limites.
   @override
   void update(double dt) {
     super.update(dt);
@@ -52,6 +58,7 @@ class Passaro extends SpriteComponent
     }
   }
 
+  /// Desenha o pássaro com efeito de piscar quando invencível.
   @override
   void render(Canvas canvas) {
     if (game.isInvencivel) {
@@ -62,6 +69,7 @@ class Passaro extends SpriteComponent
     super.render(canvas);
   }
 
+  /// Trata o contacto com obstáculos e elementos coletáveis.
   @override
   void onCollisionStart(
       Set<Vector2> intersectionPoints, PositionComponent other) {

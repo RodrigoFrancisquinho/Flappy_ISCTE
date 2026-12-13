@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Gestor do tema visual da aplicação (Claro, Escuro ou Sistema).
 class GestorTema extends ChangeNotifier {
   static final GestorTema _instance = GestorTema._internal();
   factory GestorTema() => _instance;
@@ -11,6 +12,7 @@ class GestorTema extends ChangeNotifier {
 
   ThemeMode get themeMode => _themeMode;
 
+  /// Inicializa a preferência de tema guardada.
   Future<void> init() async {
     if (_initialized) return;
     final prefs = await SharedPreferences.getInstance();
@@ -20,6 +22,7 @@ class GestorTema extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Atualiza e persiste o modo de tema selecionado.
   Future<void> alterarModoTema(ThemeMode novoModo) async {
     if (_themeMode == novoModo) return;
     _themeMode = novoModo;

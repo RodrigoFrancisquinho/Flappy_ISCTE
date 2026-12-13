@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Serviço de autenticação e gestão de sessões via Supabase Auth.
 class ServicoAutenticacao {
   final SupabaseClient _client = Supabase.instance.client;
 
+  /// Regista um novo utilizador verificando a unicidade do nome.
   Future<AuthResponse> registar({
     required String email,
     required String password,
@@ -41,6 +43,7 @@ class ServicoAutenticacao {
     }
   }
 
+  /// Autentica o utilizador e valida se a conta não está bloqueada.
   Future<AuthResponse> login({
     required String email,
     required String password,
@@ -120,10 +123,12 @@ class ServicoAutenticacao {
     return message.contains('{') ? 'Erro ao iniciar sessão. Tenta novamente.' : message;
   }
 
+  /// Termina a sessão do utilizador atualmente autenticado.
   Future<void> logout() async {
     await _client.auth.signOut();
   }
 
+  /// Envia um e-mail de redefinição de palavra-passe.
   Future<void> recuperarPalavraPasse(String email) async {
     try {
       await _client.auth.resetPasswordForEmail(

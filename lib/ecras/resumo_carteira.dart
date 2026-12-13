@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../servicos/gestor_missoes_diarias.dart';
 import '../servicos/servico_perfil.dart';
 
+/// Painel modal de resumo da carteira de moedas e histórico.
 class ResumoCarteira extends StatefulWidget {
+  /// Constrói a folha modal de resumo de carteira.
   const ResumoCarteira({
     super.key,
     required this.initialMoedas,
@@ -13,6 +15,7 @@ class ResumoCarteira extends StatefulWidget {
   final int initialMoedas;
   final ValueChanged<int>? onMoedasUpdated;
 
+  /// Exibe a folha modal com o resumo da carteira.
   static void show(
     BuildContext context, {
     required int initialMoedas,
@@ -63,6 +66,7 @@ class _ResumoCarteiraState extends State<ResumoCarteira> {
     }
   }
 
+  /// Sincroniza o saldo de moedas com o perfil no Supabase.
   Future<void> _sincronizarComSupabase() async {
     setState(() {
       _sincronizando = true;

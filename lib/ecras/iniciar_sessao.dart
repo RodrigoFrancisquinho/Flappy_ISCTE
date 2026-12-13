@@ -5,7 +5,9 @@ import '../main.dart';
 import '../servicos/servico_autenticacao.dart';
 import 'registo.dart';
 
+/// Ecrã de autenticação e início de sessão de utilizadores.
 class IniciarSessao extends StatefulWidget {
+  /// Constrói o ecrã de início de sessão com mensagem opcional.
   const IniciarSessao({super.key, this.mensagemInicial});
 
   final String? mensagemInicial;
@@ -36,6 +38,7 @@ class _IniciarSessaoState extends State<IniciarSessao> {
     super.dispose();
   }
 
+  /// Autentica o utilizador e redireciona para o ecrã principal.
   Future<void> _submeterLogin() async {
     setState(() {
       _mensagemErro = null;
@@ -80,6 +83,7 @@ class _IniciarSessaoState extends State<IniciarSessao> {
     }
   }
 
+  /// Exibe a caixa de diálogo para enviar o e-mail de recuperação de palavra-passe.
   Future<void> _mostrarDialogRecuperarPalavraPasse() async {
     final emailDialogController = TextEditingController(text: _emailController.text.trim());
     final formKeyDialog = GlobalKey<FormState>();

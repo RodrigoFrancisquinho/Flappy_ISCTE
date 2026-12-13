@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Serviço de gestão do perfil de utilizador e saldo de moedas.
 class ServicoPerfil {
   final SupabaseClient _client = Supabase.instance.client;
 
   String? get currentUserId => _client.auth.currentUser?.id;
 
+  /// Obtém os dados do perfil do utilizador autenticado.
   Future<Map<String, dynamic>> obterPerfil() async {
     final userId = currentUserId;
     if (userId == null) {
@@ -32,6 +34,7 @@ class ServicoPerfil {
     }
   }
 
+  /// Deduz moedas do saldo do utilizador.
   Future<int> descontarMoedas(int valor) async {
     if (valor <= 0) return 0;
 
@@ -59,6 +62,7 @@ class ServicoPerfil {
     }
   }
 
+  /// Adiciona moedas ao saldo do utilizador.
   Future<int> adicionarMoedas(int moedasApanhadas) async {
     if (moedasApanhadas <= 0) return 0;
 
@@ -83,6 +87,7 @@ class ServicoPerfil {
     }
   }
 
+  /// Atualiza o nome de utilizador no perfil.
   Future<void> atualizarUsername(String username) async {
     final userId = currentUserId;
     if (userId == null) {
@@ -94,6 +99,7 @@ class ServicoPerfil {
     }).eq('id', userId);
   }
 
+  /// Guarda a preferência de áudio no perfil remotos.
   Future<void> atualizarSom(bool ativo) async {
     final userId = currentUserId;
     if (userId == null) {
@@ -105,6 +111,7 @@ class ServicoPerfil {
     }).eq('id', userId);
   }
 
+  /// Envia a foto de perfil para o armazenamento e atualiza o URL.
   Future<String> atualizarImagem(File ficheiro) async {
     final userId = currentUserId;
     if (userId == null) {

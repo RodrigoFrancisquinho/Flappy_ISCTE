@@ -10,8 +10,12 @@ import 'servico_notificacoes.dart';
 import 'servico_perfil.dart';
 import 'servico_pontuacoes.dart';
 
+/// Serviço responsável pela geração, progresso e recompensas das missões diárias.
+
+/// Níveis de dificuldade das missões diárias.
 enum MissionDifficulty { bronze, prata, ouro }
 
+/// Modelo de dados para uma missão diária individual.
 class DailyMission {
   final String id;
   final MissionDifficulty difficulty;
@@ -61,6 +65,7 @@ class DailyMission {
       );
 }
 
+/// Gerencia o ciclo de vida diário das missões, sequências (streaks) e histórico.
 class GestorMissoesDiarias extends ChangeNotifier {
   static final GestorMissoesDiarias _instance = GestorMissoesDiarias._internal();
   factory GestorMissoesDiarias() => _instance;
@@ -98,6 +103,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
 
   String _prefKey(String key) => '${_currentUserId}_$key';
 
+  /// Carrega o estado diário das missões e verifica a rotação por calendário.
   Future<void> init() async {
     final activeUser = _currentUserId;
     if (_initialized && _loadedUserId == activeUser) return;
@@ -124,6 +130,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
     return DateTime(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
   }
 
+  /// Carrega as missões do armazenamento local e remoto, validando a sequência diária.
   Future<void> _loadState() async {
     final prefs = await SharedPreferences.getInstance();
     final today = _getTodayString();
@@ -205,6 +212,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Gera um novo conjunto de missões aleatórias adaptadas ao recorde do jogador.
   void _generateNewMissions() {
     final recorde = max(10, _highScoreSnapshot);
     final rng = Random();
@@ -299,6 +307,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
     ];
   }
 
+  /// Guarda o estado das missões e sincroniza com a base de dados.
   Future<void> _saveState({
     String? todayString,
     bool? lastAllCompleted,
@@ -339,6 +348,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
     GestorConquistas().atualizarProgressoExterno(streak: _streakDays);
   }
 
+  /// Agenda os alertas de lembrete diário com base nas missões pendentes.
   void _updateNotifications() {
     ServicoNotificacoes().scheduleDailyNotifications(
       streakDays: _streakDays,
@@ -346,6 +356,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
     );
   }
 
+  /// Atualiza missões associadas ao arranque de uma partida.
   void onGameStarted() {
     bool changed = false;
     for (var m in _missions) {
@@ -361,6 +372,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
     }
   }
 
+  /// Incrementa o progresso de missões ao ultrapassar canos.
   void onPipePassed(int currentScore) {
     bool changed = false;
     bool newlyCompleted = false;
@@ -396,6 +408,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
     }
   }
 
+  /// Atualiza o progresso de missões ao apanhar moedas.
   void onCoinCollected(int coinsInRun) {
     bool changed = false;
     bool newlyCompleted = false;
@@ -426,6 +439,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
     }
   }
 
+  /// Regista os resultados da partida e atualiza o histórico de moedas.
   void onGameOver(int finalScore, int coinsCollected, Duration matchDuration) {
     for (var m in _missions) {
       if (m.isCompleted) continue;
@@ -450,6 +464,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
     }
   }
 
+  /// Obtém o histórico recente de transações de moedas.
   Future<List<Map<String, dynamic>>> getRecentTransactions() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = prefs.getString(_prefKey('wallet_recent_transactions'));
@@ -462,6 +477,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
     }
   }
 
+  /// Regista uma nova entrada no histórico recente de moedas.
   Future<void> addTransaction(String title, int amount) async {
     if (amount <= 0) return;
     final prefs = await SharedPreferences.getInstance();
@@ -484,6 +500,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Concede as moedas de recompensa de uma missão concluída.
   Future<int> claimReward(DailyMission mission) async {
     if (!mission.isCompleted || mission.isClaimed) return 0;
 

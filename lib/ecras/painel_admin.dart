@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../servicos/servico_admin.dart';
 import '../servicos/servico_notificacoes.dart';
 
+/// Painel principal de administração e moderação da plataforma.
 class PainelAdmin extends StatefulWidget {
+  /// Constrói a vista do painel de administração.
   const PainelAdmin({super.key});
 
   @override
@@ -43,6 +45,7 @@ class _PainelAdminState extends State<PainelAdmin> {
     super.dispose();
   }
 
+  /// Lista os utilizadores registados na plataforma.
   Future<void> _carregarUtilizadores() async {
     setState(() {
       _carregandoUtilizadores = true;
@@ -68,6 +71,7 @@ class _PainelAdminState extends State<PainelAdmin> {
     }
   }
 
+  /// Altera o estado de acesso de um utilizador.
   Future<void> _confirmarBloqueio(
       String userId, String username, bool estadoAtual) async {
     final novoEstado = !estadoAtual;
@@ -122,6 +126,7 @@ class _PainelAdminState extends State<PainelAdmin> {
     }
   }
 
+  /// Lista as pontuações registadas para moderação.
   Future<void> _carregarPontuacoes() async {
     setState(() {
       _carregandoPontuacoes = true;
@@ -146,6 +151,7 @@ class _PainelAdminState extends State<PainelAdmin> {
     }
   }
 
+  /// Elimina a pontuação de um jogador.
   Future<void> _confirmarEliminarPontuacao(
       int id, String username, int score) async {
     final confirmado = await showDialog<bool>(
@@ -196,6 +202,7 @@ class _PainelAdminState extends State<PainelAdmin> {
     }
   }
 
+  /// Obtém a configuração global de física e bónus.
   Future<void> _carregarConfiguracaoJogo() async {
     setState(() {
       _carregandoJogo = true;
@@ -224,6 +231,7 @@ class _PainelAdminState extends State<PainelAdmin> {
     }
   }
 
+  /// Atualiza os parâmetros do jogo no servidor.
   Future<void> _guardarConfiguracaoJogo() async {
     final vidas = int.tryParse(_vidasController.text);
     final grav = double.tryParse(_gravidadeController.text);
@@ -273,6 +281,7 @@ class _PainelAdminState extends State<PainelAdmin> {
     }
   }
 
+  /// Dispara uma notificação de teste aos utilizadores.
   Future<void> _testarNotificacao() async {
     try {
       await ServicoNotificacoes().sendTestNotification();

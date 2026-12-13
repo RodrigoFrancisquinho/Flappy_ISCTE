@@ -6,6 +6,9 @@ import 'gestor_conquistas.dart';
 import 'gestor_missoes_diarias.dart';
 import 'servico_perfil.dart';
 
+/// Serviço de catálogo, compra e equipamento de skins de pássaros.
+
+/// Modelo representativo de um item de skin de pássaro na loja.
 class PassaroItem {
   final String id;
   final String nome;
@@ -20,6 +23,7 @@ class PassaroItem {
   });
 }
 
+/// Gerencia o catálogo da loja, compras e sincronização com o perfil.
 class GestorLoja extends ChangeNotifier {
   static final GestorLoja _instance = GestorLoja._internal();
   factory GestorLoja() => _instance;
@@ -185,6 +189,7 @@ class GestorLoja extends ChangeNotifier {
 
   String _prefKey(String key) => '${_currentUserId}_$key';
 
+  /// Carrega as skins desbloqueadas e equipadas do armazenamento local e remoto.
   Future<void> init() async {
     final activeUser = _currentUserId;
     if (_initialized && _loadedUserId == activeUser) return;
@@ -236,6 +241,7 @@ class GestorLoja extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Persiste o estado da loja no SharedPreferences e sincroniza com a base de dados.
   Future<void> _saveState() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
@@ -260,8 +266,10 @@ class GestorLoja extends ChangeNotifier {
     );
   }
 
+  /// Verifica se determinada skin já foi comprada ou desbloqueada.
   bool estaDesbloqueado(String id) => _desbloqueados.contains(id);
 
+  /// Define a skin ativa para utilização nas partidas.
   Future<bool> equipar(String id) async {
     if (!_desbloqueados.contains(id)) return false;
     _equipadoId = id;
@@ -270,6 +278,7 @@ class GestorLoja extends ChangeNotifier {
     return true;
   }
 
+  /// Processa a aquisição de uma skin consumindo moedas do jogador.
   Future<bool> comprar(PassaroItem passaro, int saldoAtual) async {
     if (_desbloqueados.contains(passaro.id)) return true;
     if (saldoAtual < passaro.preco) return false;

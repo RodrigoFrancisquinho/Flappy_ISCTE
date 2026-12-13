@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../servicos/servico_admin.dart';
 import '../servicos/servico_notificacoes.dart';
 
+/// Painel de administração para moderação de pontuações e parâmetros de jogo.
 class GestaoJogo extends StatefulWidget {
+  /// Constrói o ecrã de gestão de jogo.
   const GestaoJogo({super.key});
 
   @override
@@ -40,6 +42,7 @@ class _GestaoJogoState extends State<GestaoJogo> {
     super.dispose();
   }
 
+  /// Lista as pontuações registadas na base de dados para moderação.
   Future<void> _carregarPontuacoes() async {
     setState(() {
       _carregandoPontuacoes = true;
@@ -64,6 +67,7 @@ class _GestaoJogoState extends State<GestaoJogo> {
     }
   }
 
+  /// Solicita confirmação e elimina uma pontuação selecionada.
   Future<void> _confirmarEliminarPontuacao(
       int id, String username, int score) async {
     final confirmado = await showDialog<bool>(
@@ -114,6 +118,7 @@ class _GestaoJogoState extends State<GestaoJogo> {
     }
   }
 
+  /// Obtém a configuração global de física e bónus no servidor.
   Future<void> _carregarConfiguracaoJogo() async {
     setState(() {
       _carregandoJogo = true;
@@ -142,6 +147,7 @@ class _GestaoJogoState extends State<GestaoJogo> {
     }
   }
 
+  /// Guarda os novos parâmetros de física e bónus de moedas.
   Future<void> _guardarConfiguracaoJogo() async {
     final vidas = int.tryParse(_vidasController.text);
     final grav = double.tryParse(_gravidadeController.text);
@@ -191,6 +197,7 @@ class _GestaoJogoState extends State<GestaoJogo> {
     }
   }
 
+  /// Dispara uma notificação global de teste aos utilizadores.
   Future<void> _testarNotificacao() async {
     try {
       await ServicoNotificacoes().sendTestNotification();

@@ -3,7 +3,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'iniciar_sessao.dart';
 
+/// Ecrã de redefinição de palavra-passe após recuperação por e-mail.
 class NovaPalavraPasse extends StatefulWidget {
+  /// Constrói o ecrã de atualização de palavra-passe.
   const NovaPalavraPasse({super.key});
 
   @override
@@ -25,6 +27,7 @@ class _NovaPalavraPasseState extends State<NovaPalavraPasse> {
     super.dispose();
   }
 
+  /// Atualiza a palavra-passe do utilizador na conta Supabase.
   Future<void> _guardarPalavraPasse() async {
     setState(() {
       _mensagemErro = null;

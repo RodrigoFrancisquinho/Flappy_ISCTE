@@ -13,7 +13,9 @@ import 'iniciar_sessao.dart';
 import 'seletor_skins.dart';
 import 'sobre.dart';
 
+/// Ecrã de definições de perfil, preferências de som e tema.
 class Definicoes extends StatefulWidget {
+  /// Constrói o ecrã de definições do utilizador.
   const Definicoes({super.key});
 
   @override
@@ -48,6 +50,7 @@ class _DefinicoesState extends State<Definicoes> {
     super.dispose();
   }
 
+  /// Carrega as informações do perfil do utilizador ativo.
   Future<void> _carregarPerfil() async {
     setState(() {
       _carregandoInicial = true;
@@ -104,6 +107,7 @@ class _DefinicoesState extends State<Definicoes> {
     );
   }
 
+  /// Seleciona e carrega a nova imagem de perfil no Supabase Storage.
   Future<void> _selecionarEUploadImagem(ImageSource origem) async {
     try {
       final ficheiroSelecionado = await _picker.pickImage(
@@ -145,6 +149,7 @@ class _DefinicoesState extends State<Definicoes> {
     }
   }
 
+  /// Atualiza o nome de utilizador no perfil remoto.
   Future<void> _guardarUsername() async {
     final novoUsername = _usernameController.text.trim();
     if (novoUsername.length < 3 || novoUsername.length > 20) {
@@ -195,6 +200,7 @@ class _DefinicoesState extends State<Definicoes> {
     }
   }
 
+  /// Altera o estado global de reprodução de efeitos sonoros.
   Future<void> _alterarSom(bool novoValor) async {
     final valorAntigo = _somAtivo;
     setState(() {
@@ -225,6 +231,7 @@ class _DefinicoesState extends State<Definicoes> {
     }
   }
 
+  /// Efetua o encerramento de sessão e navega para o ecrã de login.
   Future<void> _logout() async {
     await _servicoAutenticacao.logout();
     if (mounted) {

@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../servicos/gestor_loja.dart';
 import 'loja.dart';
 
+/// Ecrã de escolha e equipamento de skins de pássaro desbloqueadas.
 class SeletorSkins extends StatefulWidget {
+  /// Constrói o ecrã do seletor de skins.
   const SeletorSkins({super.key});
 
   @override
@@ -20,6 +22,7 @@ class _SeletorSkinsState extends State<SeletorSkins> {
     _inicializar();
   }
 
+  /// Inicializa o gestor da loja e atualiza a lista de skins desbloqueadas.
   Future<void> _inicializar() async {
     await _gestorLoja.init();
     if (mounted) {

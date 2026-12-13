@@ -31,6 +31,9 @@ import 'servicos/servico_notificacoes.dart';
 import 'servicos/servico_perfil.dart';
 import 'servicos/servico_pontuacoes.dart';
 
+/// Ponto de entrada principal da aplicação Flappy ISCTE.
+
+/// Inicializa serviços, notificações, autenticação e arranca a aplicação.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(
@@ -56,7 +59,9 @@ Future<void> main() async {
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
+/// Widget raiz da aplicação com configuração de temas e rotas.
 class MyApp extends StatefulWidget {
+  /// Constrói o widget principal da aplicação.
   const MyApp({super.key});
 
   @override
@@ -185,7 +190,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   }
 }
 
+/// Ecrã principal / Menu do jogo Flappy ISCTE.
 class MyHomePage extends StatefulWidget {
+  /// Constrói o menu principal da aplicação.
   const MyHomePage({super.key, required this.title});
 
   final String title;
@@ -216,6 +223,7 @@ class _MyHomePageState extends State<MyHomePage> {
     _carregarPerfil();
   }
 
+  /// Carrega o perfil do utilizador, moedas e verifica o estado de bloqueio.
   Future<void> _carregarPerfil() async {
     try {
       final perfil = await ServicoPerfil().obterPerfil();
@@ -249,6 +257,7 @@ class _MyHomePageState extends State<MyHomePage> {
     } catch (_) {}
   }
 
+  /// Abre a página do jogo e recarrega o perfil no regresso.
   Future<void> _openGame() async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const GamePage()),
@@ -256,12 +265,14 @@ class _MyHomePageState extends State<MyHomePage> {
     _carregarPerfil();
   }
 
+  /// Abre o ecrã de classificação global.
   void _openLeaderboard() {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const Classificacoes()),
     );
   }
 
+  /// Abre o ecrã de conquistas e atualiza o estado.
   Future<void> _openConquistas() async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const Conquistas()),
@@ -269,6 +280,7 @@ class _MyHomePageState extends State<MyHomePage> {
     _carregarPerfil();
   }
 
+  /// Abre o seletor de skins de pássaros.
   Future<void> _openSkins() async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const SeletorSkins()),
@@ -276,6 +288,7 @@ class _MyHomePageState extends State<MyHomePage> {
     _carregarPerfil();
   }
 
+  /// Abre a folha modal com o resumo da carteira de moedas.
   void _openCarteira() {
     ResumoCarteira.show(
       context,
@@ -290,6 +303,7 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
+  /// Abre o ecrã de definições e atualiza o estado.
   Future<void> _openDefinicoes() async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const Definicoes()),
@@ -297,6 +311,7 @@ class _MyHomePageState extends State<MyHomePage> {
     _carregarPerfil();
   }
 
+  /// Exibe a folha modal de opções de administração.
   void _openAdmin() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -718,8 +733,9 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 }
 
-/// Full-screen game with a back button on top.
+/// Ecrã da partida do jogo com widgets de sobreposição e estatísticas.
 class GamePage extends StatefulWidget {
+  /// Constrói o ecrã envolvente do jogo.
   const GamePage({super.key});
 
   @override
@@ -745,6 +761,7 @@ class _GamePageState extends State<GamePage> {
     super.dispose();
   }
 
+  /// Alterna a preferência de áudio e atualiza o perfil.
   Future<void> _alternarSom() async {
     final novoValor = !FlappyGame.somAtivo;
     setState(() {
@@ -755,6 +772,7 @@ class _GamePageState extends State<GamePage> {
     } catch (_) {}
   }
 
+  /// Carrega recordes e definições de física remota.
   Future<void> _carregandoConfiguracoesJogo() async {
     try {
       _melhorRecorde = await ServicoPontuacoes().obterMelhorPontuacao();
@@ -799,12 +817,14 @@ class _GamePageState extends State<GamePage> {
     }
   }
 
+  /// Trata a conclusão de uma partida e inicia a gravação do resultado.
   void _aoTerminarJogo(int score, int coins) {
     setState(() {
       _saveFuture = _guardarResultadoPartida(score, coins);
     });
   }
 
+  /// Regista a pontuação obtida e adiciona moedas ganhas.
   Future<void> _guardarResultadoPartida(int score, int coins) async {
     if (score > 0) {
       try {
@@ -836,6 +856,7 @@ class _GamePageState extends State<GamePage> {
     }
   }
 
+  /// Garante a gravação dos dados e regressa ao menu principal.
   Future<void> _voltarParaMenu() async {
     _game.pararMusicaFundo();
     if (_saveFuture != null) {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+/// Ecrã de informações do jogo, créditos e versão.
 class Sobre extends StatelessWidget {
+  /// Constrói a página de créditos e sobre o jogo.
   const Sobre({super.key});
 
   static const _bgColor = Color(0xFFF8F9FA);

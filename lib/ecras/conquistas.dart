@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../servicos/gestor_conquistas.dart';
 
+/// Ecrã de conquistas e progresso de proezas do jogo.
 class Conquistas extends StatefulWidget {
+  /// Constrói o ecrã de conquistas.
   const Conquistas({super.key});
 
   @override
@@ -19,6 +21,7 @@ class _ConquistasState extends State<Conquistas> {
     _inicializar();
   }
 
+  /// Inicializa o gestor de conquistas e atualiza a interface.
   Future<void> _inicializar() async {
     await _gestorConquistas.init();
     if (mounted) {

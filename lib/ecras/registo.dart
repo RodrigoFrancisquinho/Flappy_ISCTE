@@ -4,7 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../main.dart';
 import '../servicos/servico_autenticacao.dart';
 
+/// Ecrã de registo e criação de nova conta de utilizador.
 class Registo extends StatefulWidget {
+  /// Constrói o ecrã de registo.
   const Registo({super.key});
 
   @override
@@ -31,6 +33,7 @@ class _RegistoState extends State<Registo> {
     super.dispose();
   }
 
+  /// Processa a criação de conta no Supabase Auth.
   Future<void> _submeterRegisto() async {
     setState(() {
       _mensagemErro = null;
@@ -76,7 +79,6 @@ class _RegistoState extends State<Registo> {
     }
   }
 
-  @override
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
