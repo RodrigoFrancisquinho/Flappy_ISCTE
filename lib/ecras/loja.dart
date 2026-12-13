@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../servicos/gestor_loja.dart';
 import '../servicos/servico_perfil.dart';
+import 'seletor_skins.dart';
 
 class Loja extends StatefulWidget {
   const Loja({super.key});
@@ -68,6 +69,17 @@ class _LojaState extends State<Loja> {
           ),
         ),
         iconTheme: IconThemeData(color: theme.colorScheme.onSurface),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.checkroom_outlined),
+            tooltip: 'As Minhas Skins',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SeletorSkins()),
+              );
+            },
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1.0),
           child: Container(
@@ -137,11 +149,77 @@ class _LojaState extends State<Loja> {
                   ),
                 ),
 
-                // Grelha do Catálogo de Pássaros
+                // Grelha de Pássaros Bloqueados (Por Comprar)
                 Expanded(
                   child: ListenableBuilder(
                     listenable: _gestorLoja,
                     builder: (context, _) {
+                      final bloqueados = GestorLoja.catalogo
+                          .where((p) => !_gestorLoja.estaDesbloqueado(p.id))
+                          .toList();
+
+                      if (bloqueados.isEmpty) {
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24.0),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.verified_rounded,
+                                  size: 64,
+                                  color: Color(0xFF10B981),
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Já desbloqueaste todos os pássaros disponíveis!',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Excelente coleção! Escolhe a skin com que queres jogar no Seletor de Skins.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+                                ElevatedButton.icon(
+                                  onPressed: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => const SeletorSkins(),
+                                      ),
+                                    );
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFE11D48),
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                      vertical: 12,
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.checkroom),
+                                  label: const Text(
+                                    'Abrir Seletor de Skins',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
                       return GridView.builder(
                         padding: const EdgeInsets.all(16),
                         gridDelegate:
@@ -151,25 +229,19 @@ class _LojaState extends State<Loja> {
                           mainAxisSpacing: 14,
                           childAspectRatio: 0.82,
                         ),
-                        itemCount: GestorLoja.catalogo.length,
+                        itemCount: bloqueados.length,
                         itemBuilder: (context, index) {
-                          final passaro = GestorLoja.catalogo[index];
-                          final desbloqueado =
-                              _gestorLoja.estaDesbloqueado(passaro.id);
-                          final equipado =
-                              _gestorLoja.equipadoId == passaro.id;
+                          final passaro = bloqueados[index];
 
                           return Container(
                             decoration: BoxDecoration(
                               color: theme.colorScheme.surface,
                               borderRadius: BorderRadius.circular(18),
                               border: Border.all(
-                                color: equipado
-                                    ? const Color(0xFFE11D48)
-                                    : (isDark
-                                        ? Colors.grey.shade800
-                                        : const Color(0xFFE5E7EB)),
-                                width: equipado ? 2.0 : 1.0,
+                                color: isDark
+                                    ? Colors.grey.shade800
+                                    : const Color(0xFFE5E7EB),
+                                width: 1.0,
                               ),
                               boxShadow: [
                                 BoxShadow(
@@ -192,7 +264,9 @@ class _LojaState extends State<Loja> {
                                       width: 68,
                                       height: 68,
                                       fit: BoxFit.contain,
-                                      errorBuilder: (context, error, stackTrace) => const Icon(
+                                      errorBuilder:
+                                          (context, error, stackTrace) =>
+                                              const Icon(
                                         Icons.flutter_dash,
                                         size: 54,
                                         color: Color(0xFFE11D48),
@@ -215,112 +289,61 @@ class _LojaState extends State<Loja> {
                                 const SizedBox(height: 10),
                                 SizedBox(
                                   width: double.infinity,
-                                  child: equipado
-                                      ? FilledButton(
-                                          onPressed: null,
-                                          style: FilledButton.styleFrom(
-                                            backgroundColor:
-                                                const Color(0xFF10B981),
-                                            disabledBackgroundColor:
-                                                const Color(0xFF10B981),
-                                            padding: const EdgeInsets.symmetric(
-                                                vertical: 8),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
+                                  child: FilledButton.icon(
+                                    onPressed: () async {
+                                      final messenger =
+                                          ScaffoldMessenger.of(context);
+                                      if (_saldoMoedas < passaro.preco) {
+                                        messenger.showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              'Não tens moedas suficientes!',
                                             ),
+                                            backgroundColor: Colors.red,
                                           ),
-                                          child: const Text(
-                                            'Equipado',
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        )
-                                      : desbloqueado
-                                          ? OutlinedButton(
-                                              onPressed: () async {
-                                                await _gestorLoja
-                                                    .equipar(passaro.id);
-                                              },
-                                              style: OutlinedButton.styleFrom(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        vertical: 8),
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                          10),
-                                                ),
-                                              ),
-                                              child: const Text(
-                                                'Equipar',
-                                                style: TextStyle(
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            )
-                                          : FilledButton.icon(
-                                              onPressed: () async {
-                                                final messenger = ScaffoldMessenger.of(context);
-                                                if (_saldoMoedas < passaro.preco) {
-                                                  messenger.showSnackBar(
-                                                    const SnackBar(
-                                                      content: Text(
-                                                        'Não tens moedas suficientes!',
-                                                      ),
-                                                      backgroundColor: Colors.red,
-                                                    ),
-                                                  );
-                                                  return;
-                                                }
+                                        );
+                                        return;
+                                      }
 
-                                                final sucesso =
-                                                    await _gestorLoja.comprar(
-                                                        passaro, _saldoMoedas);
-                                                if (!mounted) return;
-                                                if (sucesso) {
-                                                  await _carregarSaldo();
-                                                  if (!mounted) return;
-                                                  messenger.showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'Compraste ${passaro.nome} com sucesso!',
-                                                      ),
-                                                      backgroundColor: Colors.green,
-                                                    ),
-                                                  );
-                                                }
-                                              },
-                                              style: FilledButton.styleFrom(
-                                                backgroundColor:
-                                                    const Color(0xFFE11D48),
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        vertical: 8),
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                          10),
-                                                ),
-                                              ),
-                                              icon: const Icon(
-                                                Icons.monetization_on,
-                                                size: 14,
-                                                color: Colors.amber,
-                                              ),
-                                              label: Text(
-                                                '${passaro.preco}',
-                                                style: const TextStyle(
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Colors.white,
-                                                ),
-                                              ),
+                                      final sucesso = await _gestorLoja.comprar(
+                                          passaro, _saldoMoedas);
+                                      if (!mounted) return;
+                                      if (sucesso) {
+                                        await _carregarSaldo();
+                                        if (!mounted) return;
+                                        messenger.showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Compraste ${passaro.nome} com sucesso!',
                                             ),
+                                            backgroundColor: Colors.green,
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: const Color(0xFFE11D48),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 8),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.monetization_on,
+                                      size: 14,
+                                      color: Colors.amber,
+                                    ),
+                                    label: Text(
+                                      '${passaro.preco}',
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),

@@ -110,7 +110,7 @@ class _ConquistasState extends State<Conquistas> {
 
                 return Column(
                   children: [
-                    // Header de Progresso Geral
+                    // Header de Progresso Geral (Responsivo)
                     Container(
                       padding: const EdgeInsets.all(20),
                       color: theme.colorScheme.surface,
@@ -118,40 +118,46 @@ class _ConquistasState extends State<Conquistas> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                'Progresso Geral',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.colorScheme.onSurface,
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? const Color(0xFF371B24)
-                                      : const Color(0xFFFFF1F2),
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: isDark
-                                        ? const Color(0xFF9F1239)
-                                        : const Color(0xFFFDA4AF),
+                              Expanded(
+                                child: Text(
+                                  'Progresso Geral',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: theme.colorScheme.onSurface,
                                   ),
                                 ),
-                                child: Text(
-                                  '$unlocked / $total Conquistas Desbloqueadas',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
                                     color: isDark
-                                        ? const Color(0xFFFB7185)
-                                        : const Color(0xFFE11D48),
+                                        ? const Color(0xFF371B24)
+                                        : const Color(0xFFFFF1F2),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: isDark
+                                          ? const Color(0xFF9F1239)
+                                          : const Color(0xFFFDA4AF),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '$unlocked / $total Desbloqueadas',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark
+                                          ? const Color(0xFFFB7185)
+                                          : const Color(0xFFE11D48),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -175,13 +181,14 @@ class _ConquistasState extends State<Conquistas> {
                       ),
                     ),
 
-                    // Barra de Filtros
-                    Container(
-                      height: 54,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                    // Barra de Filtros com Scroll Horizontal
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Row(
                         children: [
                           'Todas',
                           'Bronze',

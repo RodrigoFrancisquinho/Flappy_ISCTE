@@ -10,6 +10,7 @@ import '../servicos/gestor_tema.dart';
 import '../servicos/servico_autenticacao.dart';
 import '../servicos/servico_perfil.dart';
 import 'iniciar_sessao.dart';
+import 'seletor_skins.dart';
 import 'sobre.dart';
 
 class Definicoes extends StatefulWidget {
@@ -410,6 +411,19 @@ class _DefinicoesState extends State<Definicoes> {
             subtitle: const Text('Ativar ou desativar os sons do jogo'),
             value: _somAtivo,
             onChanged: _alterarSom,
+          ),
+          const Divider(),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.checkroom_outlined),
+            title: const Text('Seletor de Skins'),
+            subtitle: const Text('Escolhe a skin do pássaro para jogar'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SeletorSkins()),
+              );
+            },
           ),
           const Divider(),
           ListTile(

@@ -20,6 +20,7 @@ import 'ecras/nova_palavra_passe.dart';
 import 'ecras/painel_admin.dart';
 import 'ecras/registo.dart';
 import 'ecras/resumo_carteira.dart';
+import 'ecras/seletor_skins.dart';
 import 'ecras/sobre.dart';
 import 'jogo.dart';
 import 'servicos/gestor_conquistas.dart';
@@ -163,6 +164,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                 return MaterialPageRoute(builder: (_) => const Carteira());
               case '/definicoes':
                 return MaterialPageRoute(builder: (_) => const Definicoes());
+              case '/skins':
+                return MaterialPageRoute(builder: (_) => const SeletorSkins());
               case '/sobre':
                 return MaterialPageRoute(builder: (_) => const Sobre());
               case '/admin':
