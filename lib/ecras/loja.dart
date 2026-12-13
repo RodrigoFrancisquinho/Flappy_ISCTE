@@ -192,7 +192,7 @@ class _LojaState extends State<Loja> {
                                       width: 68,
                                       height: 68,
                                       fit: BoxFit.contain,
-                                      errorBuilder: (_, __, ___) => const Icon(
+                                      errorBuilder: (context, error, stackTrace) => const Icon(
                                         Icons.flutter_dash,
                                         size: 54,
                                         color: Color(0xFFE11D48),
@@ -265,17 +265,14 @@ class _LojaState extends State<Loja> {
                                             )
                                           : FilledButton.icon(
                                               onPressed: () async {
-                                                if (_saldoMoedas <
-                                                    passaro.preco) {
-                                                  ScaffoldMessenger.of(
-                                                          context)
-                                                      .showSnackBar(
+                                                final messenger = ScaffoldMessenger.of(context);
+                                                if (_saldoMoedas < passaro.preco) {
+                                                  messenger.showSnackBar(
                                                     const SnackBar(
                                                       content: Text(
                                                         'Não tens moedas suficientes!',
                                                       ),
-                                                      backgroundColor:
-                                                          Colors.red,
+                                                      backgroundColor: Colors.red,
                                                     ),
                                                   );
                                                   return;
@@ -288,15 +285,12 @@ class _LojaState extends State<Loja> {
                                                 if (sucesso) {
                                                   await _carregarSaldo();
                                                   if (!mounted) return;
-                                                  ScaffoldMessenger.of(
-                                                          context)
-                                                      .showSnackBar(
+                                                  messenger.showSnackBar(
                                                     SnackBar(
                                                       content: Text(
                                                         'Compraste ${passaro.nome} com sucesso!',
                                                       ),
-                                                      backgroundColor:
-                                                          Colors.green,
+                                                      backgroundColor: Colors.green,
                                                     ),
                                                   );
                                                 }
