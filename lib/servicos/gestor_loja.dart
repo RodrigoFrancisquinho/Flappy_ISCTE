@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'gestor_conquistas.dart';
 import 'gestor_missoes_diarias.dart';
 import 'servico_perfil.dart';
 
@@ -229,6 +230,9 @@ class GestorLoja extends ChangeNotifier {
 
     _desbloqueados.add('bird');
     _initialized = true;
+    GestorConquistas().atualizarProgressoExterno(
+      passarosDesbloqueados: _desbloqueados.length,
+    );
     notifyListeners();
   }
 
@@ -250,6 +254,10 @@ class GestorLoja extends ChangeNotifier {
     } catch (e) {
       debugPrint('Erro ao sincronizar loja com Supabase: $e');
     }
+
+    GestorConquistas().atualizarProgressoExterno(
+      passarosDesbloqueados: _desbloqueados.length,
+    );
   }
 
   bool estaDesbloqueado(String id) => _desbloqueados.contains(id);

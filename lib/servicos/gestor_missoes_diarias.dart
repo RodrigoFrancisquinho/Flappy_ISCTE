@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'gestor_conquistas.dart';
 import 'servico_notificacoes.dart';
 import 'servico_perfil.dart';
 import 'servico_pontuacoes.dart';
@@ -200,6 +201,7 @@ class GestorMissoesDiarias extends ChangeNotifier {
     }
 
     _updateNotifications();
+    GestorConquistas().atualizarProgressoExterno(streak: _streakDays);
     notifyListeners();
   }
 
@@ -333,6 +335,8 @@ class GestorMissoesDiarias extends ChangeNotifier {
         } catch (_) {}
       }
     }
+
+    GestorConquistas().atualizarProgressoExterno(streak: _streakDays);
   }
 
   void _updateNotifications() {

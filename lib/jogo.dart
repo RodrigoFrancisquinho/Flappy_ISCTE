@@ -11,6 +11,7 @@ import 'componentes/coracao.dart';
 import 'componentes/moeda.dart';
 import 'componentes/passaro.dart';
 import 'componentes/tubo.dart';
+import 'servicos/gestor_conquistas.dart';
 import 'servicos/gestor_missoes_diarias.dart';
 
 /// Difficulty settings for one level.
@@ -292,6 +293,7 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     messageText.text = '+1 Vida!';
     _notifyState();
     tocarSomVidaExtra();
+    GestorConquistas().registarCoracaoApanhado(vidasRestantes);
   }
 
   /// Processa o dano ao embater contra obstáculos ou limites
@@ -378,6 +380,11 @@ class FlappyGame extends FlameGame with TapCallbacks, HasCollisionDetection {
     pararMusicaFundo();
     messageText.text = '';
     GestorMissoesDiarias().onGameOver(score, coins, Duration.zero);
+    GestorConquistas().registarFimDePartida(
+      score: score,
+      nivel: levelIndex + 1,
+      canosPassados: score,
+    );
     onGameOver?.call(score, coins);
   }
 

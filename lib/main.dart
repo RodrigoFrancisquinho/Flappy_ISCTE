@@ -9,6 +9,7 @@ import 'componentes/passaro.dart';
 import 'configuracoes.dart';
 import 'ecras/carteira.dart';
 import 'ecras/classificacoes.dart';
+import 'ecras/conquistas.dart';
 import 'ecras/definicoes.dart';
 import 'ecras/desafios_diarios.dart';
 import 'ecras/gestao_jogo.dart';
@@ -21,6 +22,7 @@ import 'ecras/registo.dart';
 import 'ecras/resumo_carteira.dart';
 import 'ecras/sobre.dart';
 import 'jogo.dart';
+import 'servicos/gestor_conquistas.dart';
 import 'servicos/gestor_loja.dart';
 import 'servicos/gestor_missoes_diarias.dart';
 import 'servicos/gestor_tema.dart';
@@ -39,6 +41,7 @@ Future<void> main() async {
   await ServicoNotificacoes().init();
   await GestorMissoesDiarias().init();
   await GestorLoja().init();
+  await GestorConquistas().init();
   ServicoNotificacoes().setupRealtimeGlobalNotifications();
   ServicoNotificacoes().checkRecentGlobalNotifications();
 
@@ -154,6 +157,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                 return MaterialPageRoute(builder: (_) => const GamePage());
               case '/leaderboard':
                 return MaterialPageRoute(builder: (_) => const Classificacoes());
+              case '/conquistas':
+                return MaterialPageRoute(builder: (_) => const Conquistas());
               case '/wallet':
                 return MaterialPageRoute(builder: (_) => const Carteira());
               case '/definicoes':
@@ -237,6 +242,7 @@ class _MyHomePageState extends State<MyHomePage> {
           _recorde = recordeSupabase;
           FlappyGame.somAtivo = (perfil['som_ativo'] as bool?) ?? true;
         });
+        GestorConquistas().atualizarProgressoExterno(moedas: _moedas);
       }
     } catch (_) {}
   }
@@ -252,6 +258,13 @@ class _MyHomePageState extends State<MyHomePage> {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const Classificacoes()),
     );
+  }
+
+  Future<void> _openConquistas() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const Conquistas()),
+    );
+    _carregarPerfil();
   }
 
   Future<void> _openLoja() async {
@@ -664,6 +677,16 @@ class _MyHomePageState extends State<MyHomePage> {
                     onTap: _openLeaderboard,
                   ),
                   const SizedBox(width: 12),
+                  _buildNavCard(
+                    icon: Icons.workspace_premium_outlined,
+                    label: 'Conquistas',
+                    onTap: _openConquistas,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
                   _buildNavCard(
                     icon: Icons.storefront_outlined,
                     label: 'Loja',
